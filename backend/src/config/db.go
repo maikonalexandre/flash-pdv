@@ -50,14 +50,14 @@ func ConnectDB() (*gorm.DB, error) {
 		return nil, err
 	}
 
-	if err := seed(db); err != nil {
+	if err := Seed(db); err != nil {
 		return nil, fmt.Errorf("could't connect to database: %w", err)
 	}
 
 	return db, nil
 }
 
-func seed(db *gorm.DB) error {
+func Seed(db *gorm.DB) error {
 	var count int64
 	db.Model(&model.Operator{}).Where("role = ?", "ADMIN").Count(&count)
 

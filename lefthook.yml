@@ -1,0 +1,7 @@
+pre-commit:
+  parallel: true
+  commands:
+    test-backend:
+      run: cd ./backend && go fmt ./src/e2e
+    fmt:
+      run: cd ./backend && go fmt ./... && git add .

@@ -26,7 +26,17 @@ func (r *operatorRepository) Create(operator *model.Operator) error {
 }
 
 func (r *operatorRepository) Delete(id string) error {
-	return r.db.Delete(&model.Operator{}, "id = ?", id).Error
+	result := r.db.Delete(&model.Operator{}, "id = ?", id)
+
+	if result.Error != nil {
+		return result.Error
+	}
+
+	if result.RowsAffected == 0 {
+		return model.ErrOperatorNotFound
+	}
+
+	return nil
 }
 
 func (r *operatorRepository) FindAll() ([]*model.Operator, error) {

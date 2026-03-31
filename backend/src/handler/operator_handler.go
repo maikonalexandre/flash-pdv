@@ -2,9 +2,11 @@ package handler
 
 import (
 	"encoding/json"
+	"errors"
 	"net/http"
 
 	"flash-pdv/src/dto"
+	"flash-pdv/src/model"
 	"flash-pdv/src/service"
 
 	"github.com/go-chi/chi/v5"
@@ -47,15 +49,37 @@ func (h *OperatorHandler) Create(w http.ResponseWriter, r *http.Request) {
 func (h *OperatorHandler) Delete(w http.ResponseWriter, r *http.Request) {
 	id := chi.URLParam(r, "id")
 
-	if id == "" {
-		http.Error(w, "missing id in URL", http.StatusBadRequest)
+	v := validator.New()
+	if err := v.Var(id, "required,uuid"); err != nil {
+		respondWithError(w, http.StatusBadRequest, "invalid uuid", nil)
 		return
 	}
 
 	if err := h.service.Delete(id); err != nil {
-		http.Error(w, err.Error(), http.StatusInternalServerError)
-		return
+		switch {
+		case errors.Is(err, model.ErrOperatorNotFound):
+			respondWithError(w, http.StatusNotFound, err.Error(), nil)
+			return
+		default:
+			respondWithError(w, http.StatusInternalServerError, err.Error(), nil)
+			return
+		}
 	}
 
 	w.WriteHeader(http.StatusNoContent)
+}
+
+func (h *OperatorHandler) List(w http.ResponseWriter, r *http.Request) {
+	data, err := h.service.FindAll()
+
+	if err != nil {
+		respondWithError(w, http.StatusInternalServerError, err.Error(), nil)
+		return
+	}
+
+	respondWithJSON(w, http.StatusOK, APIResponse{
+		Success: true,
+		Message: "ok",
+		Data:    data,
+	})
 }
