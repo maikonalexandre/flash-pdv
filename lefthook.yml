@@ -1,5 +1,5 @@
 pre-commit:
-  parallel: true
+  parallel: false
   commands:
     test-backend:
       run: cd ./backend && go fmt ./src/e2e
