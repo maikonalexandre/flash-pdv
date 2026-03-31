@@ -3,5 +3,7 @@ pre-commit:
   commands:
     test-backend:
       run: cd ./backend && go fmt ./src/e2e
-    fmt:
-      run: cd ./backend && go fmt ./... && git add .
+    fmt-backend:
+      run: cd ./backend && go fmt ./...
+    git-add:
+      run: git add .
