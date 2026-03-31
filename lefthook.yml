@@ -2,7 +2,7 @@ pre-commit:
   parallel: false
   commands:
     test-backend:
-      run: cd ./backend && go fmt ./src/e2e
+      run: cd ./backend && go test ./src/e2e
     fmt-backend:
       run: cd ./backend && go fmt ./...
     git-add:
