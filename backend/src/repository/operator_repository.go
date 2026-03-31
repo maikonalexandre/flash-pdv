@@ -1,0 +1,50 @@
+package repository
+
+import (
+	"flash-pdv/src/model"
+
+	"gorm.io/gorm"
+)
+
+type OperatorRepository interface {
+	Create(operator *model.Operator) error
+	FindAll() ([]*model.Operator, error)
+	Delete(id string) error
+	FindByLogin(login string) (*model.Operator, error)
+}
+
+type operatorRepository struct {
+	db *gorm.DB
+}
+
+func NewOperatorRepository(db *gorm.DB) OperatorRepository {
+	return &operatorRepository{db: db}
+}
+
+func (r *operatorRepository) Create(operator *model.Operator) error {
+	return r.db.Create(operator).Error
+}
+
+func (r *operatorRepository) Delete(id string) error {
+	return r.db.Delete(&model.Operator{}, "id = ?", id).Error
+}
+
+func (r *operatorRepository) FindAll() ([]*model.Operator, error) {
+	var operators []*model.Operator
+	if err := r.db.Find(&operators).Error; err != nil {
+		return nil, err
+	}
+
+	return operators, nil
+}
+
+func (r *operatorRepository) FindByLogin(login string) (*model.Operator, error) {
+	var operator model.Operator
+	err := r.db.Where("login = ?", login).First(&operator).Error
+
+	if err != nil {
+		return nil, err
+	}
+
+	return &operator, nil
+}

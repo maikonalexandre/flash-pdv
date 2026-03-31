@@ -1,0 +1,88 @@
+package main
+
+import (
+	"flash-pdv/src/config"
+	"flash-pdv/src/decorator"
+	"flash-pdv/src/handler"
+	"flash-pdv/src/repository"
+	"flash-pdv/src/service"
+	"log"
+
+	"fmt"
+	"net/http"
+	"os"
+
+	auth "flash-pdv/src/middleware"
+
+	"github.com/go-chi/chi/v5"
+	"github.com/go-chi/chi/v5/middleware"
+	"github.com/joho/godotenv"
+)
+
+func main() {
+	err := godotenv.Load()
+
+	if err != nil {
+		log.Fatal("error loading .env file")
+	}
+
+	db, err := config.ConnectDB()
+
+	if err != nil {
+		log.Fatalf("cannot connect to database: %v", err)
+	}
+
+	r := chi.NewRouter()
+
+	r.Use(middleware.Logger)
+	r.Use(middleware.Recoverer)
+
+	uow := repository.NewUnitOfWork(db)
+
+	tableRepository := repository.NewTableRepository(db)
+	tableService := service.NewTableService(tableRepository)
+	tableHandler := handler.NewTableHandler(tableService)
+
+	operatorRepository := repository.NewOperatorRepository(db)
+	operatorService := service.NewOperatorService(operatorRepository)
+	operatorHandler := handler.NewOperatorHandler(operatorService)
+
+	authService := service.NewAuthService(operatorRepository)
+	authHandler := handler.NewAuthHandler(authService)
+
+	orderRepository := repository.NewOrderRepository(db)
+	orderService := service.NewOrderService(orderRepository)
+	orderHandler := handler.NewOrderHandler(orderService)
+
+	modifiersGroupRepository := repository.NewModifiersGroupRepository(db)
+	optionRepository := repository.NewOptionRepository(db)
+
+	productRepository := repository.NewProductRepository(db)
+	pureProductService := service.NewProductService(productRepository, modifiersGroupRepository, optionRepository)
+	productService := decorator.NewProductTransactionDecorator(pureProductService, uow)
+	productHandler := handler.NewProductHandler(productService)
+
+	r.Route("/api", func(r chi.Router) {
+		r.Post("/auth/login", authHandler.Login)
+
+		r.Group(func(r chi.Router) {
+			r.Use(auth.AuthMiddleware)
+
+			r.With(auth.CheckRole("ADMIN")).Route("/", func(r chi.Router) {
+				r.Post("/table", tableHandler.Create)
+				r.Delete("/table/{id}", tableHandler.Delete)
+
+				r.Post("/operator", operatorHandler.Create)
+				r.Delete("/operator/{id}", operatorHandler.Delete)
+			})
+
+			r.Post("/order", orderHandler.Create)
+			r.Post("/product", productHandler.Create)
+			r.Delete("/product/{id}", productHandler.Delete)
+		})
+	})
+
+	port := os.Getenv("PORT")
+	fmt.Printf("🚀 server is running on port: %s\n", port)
+	http.ListenAndServe(fmt.Sprintf(":%s", port), r)
+}

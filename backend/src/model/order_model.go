@@ -1,0 +1,45 @@
+package model
+
+import (
+	"time"
+
+	"gorm.io/datatypes"
+)
+
+type Order struct {
+	Base
+	Number      uint `gorm:"autoIncrement;uniqueIndex"`
+	TableNumber uint
+
+	OperatorID string   `gorm:"not null"`
+	Operator   Operator `gorm:"constraint:OnUpdate:CASCADE,OnDelete:RESTRICT;"`
+
+	Status   string `gorm:"type:text;default:'ABERTO';check:status IN ('ABERTO','EM_PREPARO','PRONTO','SAIU_ENTREGA','FINALIZADO','CANCELADO')"`
+	Origin   string `gorm:"type:text;default:'INTERNO';check:origin IN ('INTERNO')"`
+	Type     string `gorm:"type:text;not null;check:type IN ('DELIVERY','MESA','BALCAO','COMANDA')"`
+	Priority string `gorm:"type:text;default:'NORMAL';check:priority IN ('NORMAL','URGENTE')"`
+
+	ClientCPF   string `gorm:"size:11"`
+	ClientName  string
+	ClientPhone string `gorm:"size:11"`
+
+	DeliveryAddressStreet     string
+	DeliveryAddressNumber     string
+	DeliveryAddressDistrict   string
+	DeliveryAddressCity       string
+	DeliveryAddressState      string
+	DeliveryAddressPostalCode string `gorm:"size:8"`
+	DeliveryAddressReference  string
+
+	CancelledAt     *time.Time
+	CancelledReason string
+	ExternalId      string
+	// Code            *uint  `gorm:"not null"`
+
+	TotalPrice  uint
+	Subtotal    uint
+	Discount    uint
+	DeliveryTax uint
+	ServiceTax  uint
+	Metadata    datatypes.JSON `gorm:"type:jsonb"`
+}
