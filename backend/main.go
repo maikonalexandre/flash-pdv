@@ -84,6 +84,6 @@ func main() {
 	})
 
 	port := os.Getenv("PORT")
-	fmt.Printf("🚀 server is running on port: %s\n", port)
+	fmt.Printf("🚀 server is running, port: %s\n", port)
 	http.ListenAndServe(fmt.Sprintf(":%s", port), r)
 }
