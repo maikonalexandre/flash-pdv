@@ -2,7 +2,7 @@ pre-commit:
   parallel: false
   commands:
     backend-test:
-      run: cd ./backend && go test -v ./src/e2e | grep -E "FAIL|PASS"
+      run: cd ./backend && go test -v ./src/e2e | grep -E "FAIL|PASS" || exit 1
       fail_on_error: true
     backend-check:
       run: cd ./backend && go fmt ./... && go vet ./...
