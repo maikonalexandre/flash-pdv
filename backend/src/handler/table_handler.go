@@ -74,3 +74,18 @@ func (h *TableHandler) Delete(w http.ResponseWriter, r *http.Request) {
 
 	w.WriteHeader(http.StatusNoContent)
 }
+
+func (h *TableHandler) FindAll(w http.ResponseWriter, r *http.Request) {
+	data, err := h.service.FindAll()
+
+	if err != nil {
+		respondWithError(w, http.StatusInternalServerError, err.Error(), nil)
+		return
+	}
+
+	respondWithJSON(w, http.StatusOK, APIResponse{
+		Success: true,
+		Message: "ok",
+		Data:    data,
+	})
+}

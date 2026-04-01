@@ -75,7 +75,7 @@ func (h *OperatorHandler) Delete(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusNoContent)
 }
 
-func (h *OperatorHandler) List(w http.ResponseWriter, r *http.Request) {
+func (h *OperatorHandler) FindAll(w http.ResponseWriter, r *http.Request) {
 	data, err := h.service.FindAll()
 
 	if err != nil {

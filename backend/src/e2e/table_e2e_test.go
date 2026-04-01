@@ -1,6 +1,7 @@
 package e2e_test
 
 import (
+	"encoding/json"
 	"flash-pdv/src/dto"
 	"flash-pdv/src/handler"
 	"flash-pdv/src/model"
@@ -20,11 +21,12 @@ func TestTable_E2E(t *testing.T) {
 
 	repo := repository.NewTableRepository(db)
 	svc := service.NewTableService(repo)
-	operatorHandler := handler.NewTableHandler(svc)
+	tableHandler := handler.NewTableHandler(svc)
 
 	r := chi.NewRouter()
-	r.Post("/api/table", operatorHandler.Create)
-	r.Delete("/api/table/{id}", operatorHandler.Delete)
+	r.Post("/api/table", tableHandler.Create)
+	r.Delete("/api/table/{id}", tableHandler.Delete)
+	r.Get("/api/table", tableHandler.FindAll)
 
 	t.Run("should create a table successfully", func(t *testing.T) {
 		input := dto.CreateTableInput{
@@ -95,5 +97,23 @@ func TestTable_E2E(t *testing.T) {
 
 		res := executeRequest(r, http.MethodDelete, url, nil)
 		assert.Equal(t, http.StatusBadRequest, res.Code)
+	})
+
+	t.Run("should return a list of all tables", func(t *testing.T) {
+		res := executeRequest(r, http.MethodGet, "/api/table", nil)
+		assert.Equal(t, http.StatusOK, res.Code)
+		assert.Contains(t, res.Header().Get("Content-Type"), "application/json")
+
+		var response struct {
+			Success bool              `json:"success"`
+			Data    []dto.TableOutput `json:"data"`
+			Message string            `json:"message"`
+		}
+
+		err := json.Unmarshal(res.Body.Bytes(), &response)
+
+		assert.NoError(t, err)
+		assert.True(t, response.Success)
+		assert.NotNil(t, response.Data)
 	})
 }

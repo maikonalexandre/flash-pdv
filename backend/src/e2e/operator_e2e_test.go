@@ -27,7 +27,7 @@ func TestOperator_E2E(t *testing.T) {
 	r := chi.NewRouter()
 	r.Post("/api/operator", operatorHandler.Create)
 	r.Delete("/api/operator/{id}", operatorHandler.Delete)
-	r.Get("/api/operator", operatorHandler.List)
+	r.Get("/api/operator", operatorHandler.FindAll)
 
 	t.Run("should create a new operator successfully", func(t *testing.T) {
 		input := dto.CreateOperatorInput{

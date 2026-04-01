@@ -72,12 +72,15 @@ func main() {
 				r.Post("/table", tableHandler.Create)
 				r.Delete("/table/{id}", tableHandler.Delete)
 
-				r.Get("/operator", operatorHandler.List)
+				r.Get("/operator", operatorHandler.FindAll)
 				r.Post("/operator", operatorHandler.Create)
 				r.Delete("/operator/{id}", operatorHandler.Delete)
 			})
 
+			r.Get("/table", tableHandler.FindAll)
+
 			r.Post("/order", orderHandler.Create)
+
 			r.Post("/product", productHandler.Create)
 			r.Delete("/product/{id}", productHandler.Delete)
 		})
