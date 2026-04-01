@@ -16,7 +16,7 @@ import (
 	"github.com/stretchr/testify/assert"
 )
 
-func TestCreateOperator_E2E(t *testing.T) {
+func TestOperator_E2E(t *testing.T) {
 	db, cleanup := setupTestDB(t)
 	defer cleanup()
 
@@ -68,6 +68,20 @@ func TestCreateOperator_E2E(t *testing.T) {
 
 		res := executeRequest(r, http.MethodPost, "/api/operator", input)
 		assert.Equal(t, http.StatusBadRequest, res.Code)
+	})
+
+	t.Run("should fail when already exists an operator with the same login", func(t *testing.T) {
+		input := &model.Operator{
+			Name:  "Duplicated login",
+			Login: "duplicated",
+			Pin:   "0000",
+			Role:  "ADMIN",
+		}
+
+		db.Create(input)
+
+		res := executeRequest(r, http.MethodPost, "/api/operator", input)
+		assert.Equal(t, http.StatusConflict, res.Code)
 	})
 
 	t.Run("should delete a operator successfully", func(t *testing.T) {

@@ -1,6 +1,7 @@
 package repository
 
 import (
+	"errors"
 	"flash-pdv/src/model"
 
 	"gorm.io/gorm"
@@ -22,7 +23,15 @@ func NewOperatorRepository(db *gorm.DB) OperatorRepository {
 }
 
 func (r *operatorRepository) Create(operator *model.Operator) error {
-	return r.db.Create(operator).Error
+	err := r.db.Create(operator).Error
+	if err != nil {
+		if errors.Is(err, gorm.ErrDuplicatedKey) {
+			return model.ErrOperatorAlreadyExists
+		}
+
+		return err
+	}
+	return nil
 }
 
 func (r *operatorRepository) Delete(id string) error {

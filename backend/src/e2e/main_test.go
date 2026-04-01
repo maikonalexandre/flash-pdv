@@ -40,7 +40,9 @@ func setupTestDB(t *testing.T) (*gorm.DB, func()) {
 		t.Fatalf("error while getting database url: %v", err)
 	}
 
-	db, err := gorm.Open(gormpostgres.Open(connectionString), &gorm.Config{})
+	db, err := gorm.Open(gormpostgres.Open(connectionString), &gorm.Config{
+		TranslateError: true,
+	})
 	if err != nil {
 		t.Fatalf("GORM couldn't connect to database: %v", err)
 	}

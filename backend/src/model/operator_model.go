@@ -11,4 +11,7 @@ type Operator struct {
 	Role   string `gorm:"type:text;default:'PADRAO';check:role IN ('PADRAO','ADMIN')"`
 }
 
-var ErrOperatorNotFound = errors.New("operator not found")
+var (
+	ErrOperatorNotFound      = errors.New("operator not found")
+	ErrOperatorAlreadyExists = errors.New("operator already exists")
+)

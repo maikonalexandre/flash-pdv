@@ -29,18 +29,24 @@ func (h *OperatorHandler) Create(w http.ResponseWriter, r *http.Request) {
 	var input dto.CreateOperatorInput
 
 	if err := json.NewDecoder(r.Body).Decode(&input); err != nil {
-		http.Error(w, "invalid JSON", http.StatusBadRequest)
+		respondWithError(w, http.StatusBadRequest, err.Error(), nil)
 		return
 	}
 
 	if err := h.validator.Struct(input); err != nil {
-		http.Error(w, err.Error(), http.StatusBadRequest)
+		respondWithError(w, http.StatusBadRequest, err.Error(), nil)
 		return
 	}
 
 	if err := h.service.Create(input); err != nil {
-		http.Error(w, err.Error(), http.StatusInternalServerError)
-		return
+		switch {
+		case errors.Is(err, model.ErrOperatorAlreadyExists):
+			respondWithError(w, http.StatusConflict, err.Error(), nil)
+			return
+		default:
+			respondWithError(w, http.StatusInternalServerError, err.Error(), nil)
+			return
+		}
 	}
 
 	w.WriteHeader(http.StatusCreated)
