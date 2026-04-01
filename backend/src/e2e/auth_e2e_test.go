@@ -133,6 +133,6 @@ func TestAuth_E2E(t *testing.T) {
 		}
 
 		res := executeRequest(r, http.MethodPost, "/api/auth/login", body)
-		assert.Equal(t, http.StatusOK, res.Code)
+		assert.Equal(t, http.StatusUnauthorized, res.Code)
 	})
 }
