@@ -3,6 +3,7 @@ pre-commit:
   commands:
     backend-test:
       run: cd ./backend && go test -v ./src/e2e | grep -E "FAIL|PASS"
+      fail_on_error: true
     backend-check:
       run: cd ./backend && go fmt ./... && go vet ./...
     git-add:
