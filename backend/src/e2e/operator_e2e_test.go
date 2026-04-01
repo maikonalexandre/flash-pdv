@@ -38,6 +38,10 @@ func TestOperator_E2E(t *testing.T) {
 
 		res := executeRequest(r, http.MethodPost, "/api/operator", input)
 		assert.Equal(t, http.StatusCreated, res.Code)
+
+		var count int64
+		db.Model(&model.Operator{}).Where("login = ?", input.Login).Count(&count)
+		assert.Equal(t, int64(1), count)
 	})
 
 	t.Run("should fail when pin is missing", func(t *testing.T) {
@@ -122,6 +126,14 @@ func TestOperator_E2E(t *testing.T) {
 		var count int64
 		db.Model(&model.Operator{}).Where("id = ?", input.ID).Count(&count)
 		assert.Equal(t, int64(1), count)
+	})
+
+	t.Run("should fail when delete a operator with invalid uuid", func(t *testing.T) {
+		fakeUUID := "invalid-uuid-format"
+		url := fmt.Sprintf("/api/operator/%s", fakeUUID)
+
+		res := executeRequest(r, http.MethodDelete, url, nil)
+		assert.Equal(t, http.StatusBadRequest, res.Code)
 	})
 
 	t.Run("should return a list of all operators", func(t *testing.T) {
