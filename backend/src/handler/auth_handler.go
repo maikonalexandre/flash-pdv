@@ -26,11 +26,12 @@ func (h *AuthHandler) Login(w http.ResponseWriter, r *http.Request) {
 	var input dto.LoginInput
 	if err := json.NewDecoder(r.Body).Decode(&input); err != nil {
 		http.Error(w, "invalid JSON", http.StatusBadRequest)
+		respondWithError(w, http.StatusBadRequest, err.Error(), nil)
 		return
 	}
 
 	if err := h.validator.Struct(input); err != nil {
-		http.Error(w, err.Error(), http.StatusBadRequest)
+		respondWithError(w, http.StatusBadRequest, err.Error(), nil)
 		return
 	}
 
@@ -40,6 +41,9 @@ func (h *AuthHandler) Login(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	w.Header().Set("Content-Type", "application/json")
-	json.NewEncoder(w).Encode(dto.LoginOutput{Token: token})
+	respondWithJSON(w, http.StatusOK, APIResponse{
+		Success: true,
+		Data:    dto.LoginOutput{Token: token},
+		Message: "ok",
+	})
 }
