@@ -10,5 +10,5 @@ type CreateModifiersGroupInput struct {
 	Type          string     `json:"type" validate:"required"`
 	MinSelections uint       `json:"min_selections"`
 	MaxSelections uint       `json:"max_selections"`
-	Options       []*Options `json:"options" validate:"required"`
+	Options       []*Options `json:"options" validate:"required,dive"`
 }

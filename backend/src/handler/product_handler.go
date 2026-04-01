@@ -2,9 +2,11 @@ package handler
 
 import (
 	"encoding/json"
+	"errors"
 	"net/http"
 
 	"flash-pdv/src/dto"
+	"flash-pdv/src/model"
 	"flash-pdv/src/service"
 
 	"github.com/go-chi/chi/v5"
@@ -27,17 +29,17 @@ func (h *ProductHandler) Create(w http.ResponseWriter, r *http.Request) {
 	var input dto.CreateProductInput
 
 	if err := json.NewDecoder(r.Body).Decode(&input); err != nil {
-		http.Error(w, "invalid JSON", http.StatusBadRequest)
+		respondWithError(w, http.StatusBadRequest, err.Error(), nil)
 		return
 	}
 
 	if err := h.validator.Struct(input); err != nil {
-		http.Error(w, err.Error(), http.StatusBadRequest)
+		respondWithError(w, http.StatusBadRequest, err.Error(), nil)
 		return
 	}
 
 	if err := h.service.Create(input); err != nil {
-		http.Error(w, err.Error(), http.StatusInternalServerError)
+		respondWithError(w, http.StatusInternalServerError, err.Error(), nil)
 		return
 	}
 
@@ -47,14 +49,21 @@ func (h *ProductHandler) Create(w http.ResponseWriter, r *http.Request) {
 func (h *ProductHandler) Delete(w http.ResponseWriter, r *http.Request) {
 	id := chi.URLParam(r, "id")
 
-	if id == "" {
-		http.Error(w, "missing id in URL", http.StatusBadRequest)
+	v := validator.New()
+	if err := v.Var(id, "required,uuid"); err != nil {
+		respondWithError(w, http.StatusBadRequest, err.Error(), nil)
 		return
 	}
 
 	if err := h.service.Delete(id); err != nil {
-		http.Error(w, err.Error(), http.StatusInternalServerError)
-		return
+		switch {
+		case errors.Is(err, model.ErrProductNotFound):
+			respondWithError(w, http.StatusNotFound, err.Error(), nil)
+			return
+		default:
+			respondWithError(w, http.StatusInternalServerError, err.Error(), nil)
+			return
+		}
 	}
 
 	w.WriteHeader(http.StatusNoContent)

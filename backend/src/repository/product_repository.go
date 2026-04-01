@@ -30,7 +30,17 @@ func (r *productRepository) Update(product *model.Product) error {
 }
 
 func (r *productRepository) Delete(id string) error {
-	return r.db.Delete(&model.Product{}, "id = ?", id).Error
+	result := r.db.Delete(&model.Product{}, "id = ?", id)
+
+	if result.Error != nil {
+		return result.Error
+	}
+
+	if result.RowsAffected == 0 {
+		return model.ErrProductNotFound
+	}
+
+	return nil
 }
 
 // func (r *productRepository) FindAll() ([]*model.Product, error) {
