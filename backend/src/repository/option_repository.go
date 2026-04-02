@@ -9,7 +9,7 @@ import (
 type OptionRepository interface {
 	Create(option *model.Option) error
 	Delete(id string) error
-	Update(option *model.Option) error
+	// Update(option *model.Option) error
 	// FindAll() ([]*model.Option, error)
 }
 
@@ -25,9 +25,9 @@ func (r *optionRepository) Create(option *model.Option) error {
 	return r.db.Create(option).Error
 }
 
-func (r *optionRepository) Update(option *model.Option) error {
-	return r.db.Save(option).Error
-}
+// func (r *optionRepository) Update(option *model.Option) error {
+// 	return r.db.Save(option).Error
+// }
 
 func (r *optionRepository) Delete(id string) error {
 	return r.db.Delete(&model.Option{}, "id = ?", id).Error

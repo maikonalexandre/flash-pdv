@@ -9,7 +9,7 @@ import (
 type ProductRepository interface {
 	Create(product *model.Product) error
 	Delete(id string) error
-	Update(product *model.Product) error
+	// Update(product *model.Product) error
 	// FindAll() ([]*model.Product, error)
 }
 
@@ -25,9 +25,9 @@ func (r *productRepository) Create(product *model.Product) error {
 	return r.db.Create(product).Error
 }
 
-func (r *productRepository) Update(product *model.Product) error {
-	return r.db.Save(product).Error
-}
+// func (r *productRepository) Update(product *model.Product) error {
+// 	return r.db.Save(product).Error
+// }
 
 func (r *productRepository) Delete(id string) error {
 	result := r.db.Delete(&model.Product{}, "id = ?", id)

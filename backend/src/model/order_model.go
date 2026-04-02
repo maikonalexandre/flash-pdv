@@ -12,7 +12,7 @@ type Order struct {
 	OperatorID string   `gorm:"not null"`
 	Operator   Operator `gorm:"constraint:OnUpdate:CASCADE,OnDelete:RESTRICT;"`
 
-	Status   string `gorm:"type:text;default:'ABERTO';check:status IN ('ABERTO','EM_PREPARO','PRONTO','SAIU_ENTREGA','FINALIZADO','CANCELADO')"`
+	Status   string `gorm:"type:text;default:'ABERTO';check:status IN ('ABERTO','CONFIRMADO','EM_PREPARO','PRONTO','SAIU_ENTREGA','FINALIZADO','CANCELADO')"`
 	Origin   string `gorm:"type:text;default:'INTERNO';check:origin IN ('INTERNO')"`
 	Type     string `gorm:"type:text;not null;check:type IN ('DELIVERY','MESA','BALCAO','COMANDA')"`
 	Priority string `gorm:"type:text;default:'NORMAL';check:priority IN ('NORMAL','URGENTE')"`

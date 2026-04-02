@@ -8,6 +8,7 @@ import (
 
 type OrderRepository interface {
 	Create(order *model.Order) error
+	Update(order *model.Order) error
 }
 
 type orderRepository struct {
@@ -20,4 +21,8 @@ func NewOrderRepository(db *gorm.DB) OrderRepository {
 
 func (r *orderRepository) Create(order *model.Order) error {
 	return r.db.Create(order).Error
+}
+
+func (r *orderRepository) Update(order *model.Order) error {
+	return r.db.Save(order).Error
 }
