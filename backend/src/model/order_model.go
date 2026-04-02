@@ -2,8 +2,6 @@ package model
 
 import (
 	"time"
-
-	"gorm.io/datatypes"
 )
 
 type Order struct {
@@ -41,5 +39,5 @@ type Order struct {
 	Discount    uint
 	DeliveryTax uint
 	ServiceTax  uint
-	Metadata    datatypes.JSON `gorm:"type:jsonb"`
+	Products    any `gorm:"type:jsonb"`
 }

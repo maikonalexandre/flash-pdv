@@ -39,7 +39,7 @@ func (s *orderService) Create(operatorId string, input dto.CreateOrderInput) err
 		DeliveryAddressPostalCode: input.DeliveryAddressPostalCode,
 		DeliveryAddressReference:  input.DeliveryAddressReference,
 
-		Metadata: input.Metadata,
+		Products: input.Products,
 	}
 
 	return s.repo.Create(order)

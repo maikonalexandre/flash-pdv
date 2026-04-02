@@ -2,9 +2,29 @@ package dto
 
 import (
 	"time"
-
-	"gorm.io/datatypes"
 )
+
+type OrderModifiersOptions struct {
+	ID    string `json:"id"`
+	Name  string `json:"name" validate:"required"`
+	Price uint   `json:"price" validate:"required"`
+}
+
+type OrderProductModifiers struct {
+	ID      string                   `json:"id"`
+	Name    string                   `json:"name" validate:"required"`
+	Options []*OrderModifiersOptions `json:"options" validate:"required,dive"`
+}
+
+type OrderProductInput struct {
+	ID          string `json:"id"`
+	Name        string `json:"name" validate:"required"`
+	Description string `json:"description" validate:"required"`
+	Price       uint   `json:"price" validate:"required"`
+	Category    string `json:"category" validate:"required,oneof=BEBIDAS ALIMENTOS OUTROS"`
+
+	Modifiers []*OrderProductModifiers `json:"modifiers" validate:"dive"`
+}
 
 type CreateOrderInput struct {
 	Type     string `json:"type" validate:"required,oneof=DELIVERY MESA BALCAO COMANDA"`
@@ -25,8 +45,8 @@ type CreateOrderInput struct {
 	DeliveryAddressPostalCode string `json:"delivery_address_postal_code" validate:"omitempty,len=8"`
 	DeliveryAddressReference  string `json:"delivery_address_reference" validate:"omitempty,max=255"`
 
-	ExternalId string         `json:"external_id" validate:"omitempty,max=100"`
-	Metadata   datatypes.JSON `json:"metadata" validate:"omitempty,json"`
+	ExternalId string               `json:"external_id" validate:"omitempty,max=100"`
+	Products   []*OrderProductInput `json:"products" validate:"required"`
 }
 
 type OrderOutput struct {
@@ -70,4 +90,6 @@ type OrderOutput struct {
 
 	CreatedAt time.Time `json:"created_at"`
 	UpdatedAt time.Time `json:"updated_at"`
+
+	Products []*OrderProductInput `json:"products,omitempty"`
 }
