@@ -34,12 +34,12 @@ type CreateOrderInput struct {
 	ClientName  string `json:"client_name" validate:"omitempty,max=100"`
 	ClientPhone string `json:"client_phone" validate:"omitempty,len=11"`
 
-	TableNumber uint `json:"table_number" validate:"omitempty"`
+	TableNumber *uint `json:"table_number" validate:"required_if=Type MESA"`
 
 	// Delivery (usar quando Type = DELIVERY)
-	DeliveryAddressStreet     string `json:"delivery_address_street" validate:"omitempty,max=255"`
-	DeliveryAddressNumber     string `json:"delivery_address_number" validate:"omitempty,max=20"`
-	DeliveryAddressDistrict   string `json:"delivery_address_district" validate:"omitempty,max=100"`
+	DeliveryAddressStreet     string `json:"delivery_address_street" validate:"max=255,required_if=Type DELIVERY"`
+	DeliveryAddressNumber     string `json:"delivery_address_number" validate:"max=20,required_if=Type DELIVERY"`
+	DeliveryAddressDistrict   string `json:"delivery_address_district" validate:"max=100,required_if=Type DELIVERY"`
 	DeliveryAddressCity       string `json:"delivery_address_city" validate:"omitempty,max=100"`
 	DeliveryAddressState      string `json:"delivery_address_state" validate:"omitempty,len=2"`
 	DeliveryAddressPostalCode string `json:"delivery_address_postal_code" validate:"omitempty,len=8"`
@@ -47,6 +47,10 @@ type CreateOrderInput struct {
 
 	ExternalId string               `json:"external_id" validate:"omitempty,max=100"`
 	Products   []*OrderProductInput `json:"products" validate:"required"`
+
+	Discount    uint `json:"discount"`
+	DeliveryTax uint `json:"delivery_tax"`
+	ServiceTax  uint `json:"service_tax"`
 }
 
 type OrderOutput struct {

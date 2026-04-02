@@ -19,6 +19,41 @@ func NewOrderService(repo repository.OrderRepository) OrderService {
 }
 
 func (s *orderService) Create(operatorId string, input dto.CreateOrderInput) error {
+	// if input.Type == "DELIVERY" {
+	// 	if input.DeliveryAddressStreet == "" {
+	// 	}
+	// 	if input.DeliveryAddressNumber == "" {
+	// 	}
+	// 	if input.DeliveryAddressDistrict == "" {
+	// 	}
+	// 	if input.DeliveryAddressCity == "" {
+	// 	}
+	// 	if input.DeliveryAddressState == "" {
+	// 	}
+	// 	if input.DeliveryAddressPostalCode == "" {
+	// 	}
+	// 	if input.DeliveryAddressReference == "" {
+	// 	}
+	// }
+
+	// if input.Type == "MESA" {
+	// 	if input.TableNumber == nil {
+	// 	}
+	// }
+
+	var subtotal uint = 0
+
+	for _, p := range input.Products {
+		var modifiersTotalPrice uint
+
+		for _, m := range p.Modifiers {
+			for _, op := range m.Options {
+				modifiersTotalPrice += op.Price
+			}
+		}
+
+		subtotal += modifiersTotalPrice + p.Price
+	}
 
 	order := &model.Order{
 		Type:     input.Type,
@@ -40,6 +75,13 @@ func (s *orderService) Create(operatorId string, input dto.CreateOrderInput) err
 		DeliveryAddressReference:  input.DeliveryAddressReference,
 
 		Products: input.Products,
+
+		DeliveryTax: input.DeliveryTax,
+		Discount:    input.Discount,
+		ServiceTax:  input.ServiceTax,
+
+		Subtotal:   subtotal,
+		TotalPrice: subtotal - input.Discount + input.DeliveryTax + input.ServiceTax,
 	}
 
 	return s.repo.Create(order)
