@@ -94,19 +94,10 @@ func TestOrder_E2E(t *testing.T) {
 			Priority:   "NORMAL",
 			Status:     "ABERTO",
 			OperatorID: operator.ID,
-			Products: []*dto.OrderProductInput{
-				&dto.OrderProductInput{
-					Name:        "Pizza a moda",
-					Description: "Mussarela, batata palha, frango catupiri, oregano e frango",
-					Price:       3700,
-					Category:    "ALIMENTOS",
-				},
-			},
 		}
 
-		err := db.Create(order).Error
-		if err != nil {
-			t.Fatalf("Something went wrong %v", err)
+		if err := db.Create(order).Error; err != nil {
+			t.Fatalf("❌ error %v", err)
 		}
 
 		url := fmt.Sprintf("/api/order/%s/approve", order.ID)
@@ -115,7 +106,7 @@ func TestOrder_E2E(t *testing.T) {
 		assert.Equal(t, http.StatusOK, res.Code)
 
 		var result model.Order
-		err = db.Where("id = ?", order.ID).First(&result).Error
+		err := db.Where("id = ?", order.ID).First(&result).Error
 
 		assert.NoError(t, err)
 		assert.Equal(t, "CONFIRMADO", result.Status)
@@ -127,19 +118,10 @@ func TestOrder_E2E(t *testing.T) {
 			Priority:   "NORMAL",
 			Status:     "ABERTO",
 			OperatorID: operator.ID,
-			Products: []*dto.OrderProductInput{
-				&dto.OrderProductInput{
-					Name:        "Pizza a moda",
-					Description: "Mussarela, batata palha, frango catupiri, oregano e frango",
-					Price:       3700,
-					Category:    "ALIMENTOS",
-				},
-			},
 		}
 
-		err := db.Create(order).Error
-		if err != nil {
-			t.Fatalf("Something went wrong %v", err)
+		if err := db.Create(order).Error; err != nil {
+			t.Fatalf("❌ error %v", err)
 		}
 
 		url := fmt.Sprintf("/api/order/%s/approve", "00000000-0000-0000-0000-000000000000")
@@ -148,7 +130,7 @@ func TestOrder_E2E(t *testing.T) {
 		assert.Equal(t, http.StatusNotFound, res.Code)
 
 		var result model.Order
-		err = db.Where("id = ?", order.ID).First(&result).Error
+		err := db.Where("id = ?", order.ID).First(&result).Error
 
 		assert.NoError(t, err)
 		assert.Equal(t, order.Status, result.Status)
@@ -165,19 +147,10 @@ func TestOrder_E2E(t *testing.T) {
 			Priority:   "NORMAL",
 			Status:     "ABERTO",
 			OperatorID: operator.ID,
-			Products: []*dto.OrderProductInput{
-				&dto.OrderProductInput{
-					Name:        "Pizza a moda",
-					Description: "Mussarela, batata palha, frango catupiri, oregano e frango",
-					Price:       3700,
-					Category:    "ALIMENTOS",
-				},
-			},
 		}
 
-		err := db.Create(order).Error
-		if err != nil {
-			t.Fatalf("Something went wrong %v", err)
+		if err := db.Create(order).Error; err != nil {
+			t.Fatalf("❌ error %v", err)
 		}
 
 		url := fmt.Sprintf("/api/order/%s/canceled", order.ID)
@@ -186,7 +159,7 @@ func TestOrder_E2E(t *testing.T) {
 		assert.Equal(t, http.StatusOK, res.Code)
 
 		var result model.Order
-		err = db.Where("id = ?", order.ID).First(&result).Error
+		err := db.Where("id = ?", order.ID).First(&result).Error
 
 		assert.NoError(t, err)
 		assert.Equal(t, "CANCELADO", result.Status)
@@ -198,19 +171,10 @@ func TestOrder_E2E(t *testing.T) {
 			Priority:   "NORMAL",
 			Status:     "ABERTO",
 			OperatorID: operator.ID,
-			Products: []*dto.OrderProductInput{
-				&dto.OrderProductInput{
-					Name:        "Pizza a moda",
-					Description: "Mussarela, batata palha, frango catupiri, oregano e frango",
-					Price:       3700,
-					Category:    "ALIMENTOS",
-				},
-			},
 		}
 
-		err := db.Create(order).Error
-		if err != nil {
-			t.Fatalf("Something went wrong %v", err)
+		if err := db.Create(order).Error; err != nil {
+			t.Fatalf("❌ error %v", err)
 		}
 
 		url := fmt.Sprintf("/api/order/%s/canceled", "00000000-0000-0000-0000-000000000000")
@@ -219,7 +183,7 @@ func TestOrder_E2E(t *testing.T) {
 		assert.Equal(t, http.StatusNotFound, res.Code)
 
 		var result model.Order
-		err = db.Where("id = ?", order.ID).First(&result).Error
+		err := db.Where("id = ?", order.ID).First(&result).Error
 
 		assert.NoError(t, err)
 		assert.Equal(t, order.Status, result.Status)
@@ -236,19 +200,10 @@ func TestOrder_E2E(t *testing.T) {
 			Priority:   "NORMAL",
 			Status:     "ABERTO",
 			OperatorID: operator.ID,
-			Products: []*dto.OrderProductInput{
-				&dto.OrderProductInput{
-					Name:        "Pizza a moda",
-					Description: "Mussarela, batata palha, frango catupiri, oregano e frango",
-					Price:       3700,
-					Category:    "ALIMENTOS",
-				},
-			},
 		}
 
-		err := db.Create(order).Error
-		if err != nil {
-			t.Fatalf("Something went wrong %v", err)
+		if err := db.Create(order).Error; err != nil {
+			t.Fatalf("❌ error %v", err)
 		}
 
 		url := fmt.Sprintf("/api/order/%s/completed", order.ID)
@@ -257,31 +212,22 @@ func TestOrder_E2E(t *testing.T) {
 		assert.Equal(t, http.StatusOK, res.Code)
 
 		var result model.Order
-		err = db.Where("id = ?", order.ID).First(&result).Error
+		err := db.Where("id = ?", order.ID).First(&result).Error
 
 		assert.NoError(t, err)
 		assert.Equal(t, "FINALIZADO", result.Status)
 	})
 
-	t.Run("should fail when trying completing an order with non-existent id", func(t *testing.T) {
+	t.Run("should fail when trying to complete an order with non-existent id", func(t *testing.T) {
 		order := &model.Order{
 			Type:       "BALCAO",
 			Priority:   "NORMAL",
 			Status:     "ABERTO",
 			OperatorID: operator.ID,
-			Products: []*dto.OrderProductInput{
-				&dto.OrderProductInput{
-					Name:        "Pizza a moda",
-					Description: "Mussarela, batata palha, frango catupiri, oregano e frango",
-					Price:       3700,
-					Category:    "ALIMENTOS",
-				},
-			},
 		}
 
-		err := db.Create(order).Error
-		if err != nil {
-			t.Fatalf("Something went wrong %v", err)
+		if err := db.Create(order).Error; err != nil {
+			t.Fatalf("❌ error %v", err)
 		}
 
 		url := fmt.Sprintf("/api/order/%s/completed", "00000000-0000-0000-0000-000000000000")
@@ -290,36 +236,27 @@ func TestOrder_E2E(t *testing.T) {
 		assert.Equal(t, http.StatusNotFound, res.Code)
 
 		var result model.Order
-		err = db.Where("id = ?", order.ID).First(&result).Error
+		err := db.Where("id = ?", order.ID).First(&result).Error
 
 		assert.NoError(t, err)
 		assert.Equal(t, order.Status, result.Status)
 	})
 
-	t.Run("should fail when trying completing an order with invalid uuid", func(t *testing.T) {
+	t.Run("should fail when trying to complete an order with invalid uuid", func(t *testing.T) {
 		res := executeRequest(r, http.MethodPost, "/api/order/invalid-uuid/completed", nil)
 		assert.Equal(t, http.StatusBadRequest, res.Code)
 	})
 
-	t.Run("should out for delivery an order successfully", func(t *testing.T) {
+	t.Run("should set the order status to sent for delivery successfully ", func(t *testing.T) {
 		order := &model.Order{
 			Type:       "BALCAO",
 			Priority:   "NORMAL",
 			Status:     "ABERTO",
 			OperatorID: operator.ID,
-			Products: []*dto.OrderProductInput{
-				&dto.OrderProductInput{
-					Name:        "Pizza a moda",
-					Description: "Mussarela, batata palha, frango catupiri, oregano e frango",
-					Price:       3700,
-					Category:    "SAIU_ENTREGA",
-				},
-			},
 		}
 
-		err := db.Create(order).Error
-		if err != nil {
-			t.Fatalf("Something went wrong %v", err)
+		if err := db.Create(order).Error; err != nil {
+			t.Fatalf("❌ error %v", err)
 		}
 
 		url := fmt.Sprintf("/api/order/%s/delivery", order.ID)
@@ -328,31 +265,22 @@ func TestOrder_E2E(t *testing.T) {
 		assert.Equal(t, http.StatusOK, res.Code)
 
 		var result model.Order
-		err = db.Where("id = ?", order.ID).First(&result).Error
+		err := db.Where("id = ?", order.ID).First(&result).Error
 
 		assert.NoError(t, err)
 		assert.Equal(t, "SAIU_ENTREGA", result.Status)
 	})
 
-	t.Run("should fail when trying to out for delivery an order with non-existent id", func(t *testing.T) {
+	t.Run("should fail when trying to set the order status to sent for delivery with non-existent id", func(t *testing.T) {
 		order := &model.Order{
 			Type:       "BALCAO",
 			Priority:   "NORMAL",
 			Status:     "ABERTO",
 			OperatorID: operator.ID,
-			Products: []*dto.OrderProductInput{
-				&dto.OrderProductInput{
-					Name:        "Pizza a moda",
-					Description: "Mussarela, batata palha, frango catupiri, oregano e frango",
-					Price:       3700,
-					Category:    "ALIMENTOS",
-				},
-			},
 		}
 
-		err := db.Create(order).Error
-		if err != nil {
-			t.Fatalf("Something went wrong %v", err)
+		if err := db.Create(order).Error; err != nil {
+			t.Fatalf("❌ error %v", err)
 		}
 
 		url := fmt.Sprintf("/api/order/%s/delivery", "00000000-0000-0000-0000-000000000000")
@@ -361,36 +289,27 @@ func TestOrder_E2E(t *testing.T) {
 		assert.Equal(t, http.StatusNotFound, res.Code)
 
 		var result model.Order
-		err = db.Where("id = ?", order.ID).First(&result).Error
+		err := db.Where("id = ?", order.ID).First(&result).Error
 
 		assert.NoError(t, err)
 		assert.Equal(t, order.Status, result.Status)
 	})
 
-	t.Run("should fail when trying to out for delivery an order with invalid uuid", func(t *testing.T) {
+	t.Run("should fail when trying to set the order status to sent for delivery invalid uuid", func(t *testing.T) {
 		res := executeRequest(r, http.MethodPost, "/api/order/invalid-uuid/delivery", nil)
 		assert.Equal(t, http.StatusBadRequest, res.Code)
 	})
 
-	t.Run("should ready an order successfully", func(t *testing.T) {
+	t.Run("should set the order status to ready successfully", func(t *testing.T) {
 		order := &model.Order{
 			Type:       "BALCAO",
 			Priority:   "NORMAL",
 			Status:     "ABERTO",
 			OperatorID: operator.ID,
-			Products: []*dto.OrderProductInput{
-				&dto.OrderProductInput{
-					Name:        "Pizza a moda",
-					Description: "Mussarela, batata palha, frango catupiri, oregano e frango",
-					Price:       3700,
-					Category:    "ALIMENTOS",
-				},
-			},
 		}
 
-		err := db.Create(order).Error
-		if err != nil {
-			t.Fatalf("Something went wrong %v", err)
+		if err := db.Create(order).Error; err != nil {
+			t.Fatalf("❌ error %v", err)
 		}
 
 		url := fmt.Sprintf("/api/order/%s/ready", order.ID)
@@ -399,31 +318,22 @@ func TestOrder_E2E(t *testing.T) {
 		assert.Equal(t, http.StatusOK, res.Code)
 
 		var result model.Order
-		err = db.Where("id = ?", order.ID).First(&result).Error
+		err := db.Where("id = ?", order.ID).First(&result).Error
 
 		assert.NoError(t, err)
 		assert.Equal(t, "PRONTO", result.Status)
 	})
 
-	t.Run("should fail when trying ready an order with non-existent id", func(t *testing.T) {
+	t.Run("should fail when trying to set the order status to ready with non-existent id", func(t *testing.T) {
 		order := &model.Order{
 			Type:       "BALCAO",
 			Priority:   "NORMAL",
 			Status:     "ABERTO",
 			OperatorID: operator.ID,
-			Products: []*dto.OrderProductInput{
-				&dto.OrderProductInput{
-					Name:        "Pizza a moda",
-					Description: "Mussarela, batata palha, frango catupiri, oregano e frango",
-					Price:       3700,
-					Category:    "ALIMENTOS",
-				},
-			},
 		}
 
-		err := db.Create(order).Error
-		if err != nil {
-			t.Fatalf("Something went wrong %v", err)
+		if err := db.Create(order).Error; err != nil {
+			t.Fatalf("❌ error %v", err)
 		}
 
 		url := fmt.Sprintf("/api/order/%s/ready", "00000000-0000-0000-0000-000000000000")
@@ -432,36 +342,27 @@ func TestOrder_E2E(t *testing.T) {
 		assert.Equal(t, http.StatusNotFound, res.Code)
 
 		var result model.Order
-		err = db.Where("id = ?", order.ID).First(&result).Error
+		err := db.Where("id = ?", order.ID).First(&result).Error
 
 		assert.NoError(t, err)
 		assert.Equal(t, order.Status, result.Status)
 	})
 
-	t.Run("should fail when trying ready an order with invalid uuid", func(t *testing.T) {
+	t.Run("should fail when trying to set the order status to ready with invalid uuid", func(t *testing.T) {
 		res := executeRequest(r, http.MethodPost, "/api/order/invalid-uuid/ready", nil)
 		assert.Equal(t, http.StatusBadRequest, res.Code)
 	})
 
-	t.Run("should working an order successfully", func(t *testing.T) {
+	t.Run("should set the order status to working successfully", func(t *testing.T) {
 		order := &model.Order{
 			Type:       "BALCAO",
 			Priority:   "NORMAL",
 			Status:     "ABERTO",
 			OperatorID: operator.ID,
-			Products: []*dto.OrderProductInput{
-				&dto.OrderProductInput{
-					Name:        "Pizza a moda",
-					Description: "Mussarela, batata palha, frango catupiri, oregano e frango",
-					Price:       3700,
-					Category:    "ALIMENTOS",
-				},
-			},
 		}
 
-		err := db.Create(order).Error
-		if err != nil {
-			t.Fatalf("Something went wrong %v", err)
+		if err := db.Create(order).Error; err != nil {
+			t.Fatalf("❌ error %v", err)
 		}
 
 		url := fmt.Sprintf("/api/order/%s/working", order.ID)
@@ -470,31 +371,22 @@ func TestOrder_E2E(t *testing.T) {
 		assert.Equal(t, http.StatusOK, res.Code)
 
 		var result model.Order
-		err = db.Where("id = ?", order.ID).First(&result).Error
+		err := db.Where("id = ?", order.ID).First(&result).Error
 
 		assert.NoError(t, err)
 		assert.Equal(t, "EM_PREPARO", result.Status)
 	})
 
-	t.Run("should fail when trying working an order with non-existent id", func(t *testing.T) {
+	t.Run("should fail when trying to set the order status to working with non-existent id", func(t *testing.T) {
 		order := &model.Order{
 			Type:       "BALCAO",
 			Priority:   "NORMAL",
 			Status:     "ABERTO",
 			OperatorID: operator.ID,
-			Products: []*dto.OrderProductInput{
-				&dto.OrderProductInput{
-					Name:        "Pizza a moda",
-					Description: "Mussarela, batata palha, frango catupiri, oregano e frango",
-					Price:       3700,
-					Category:    "ALIMENTOS",
-				},
-			},
 		}
 
-		err := db.Create(order).Error
-		if err != nil {
-			t.Fatalf("Something went wrong %v", err)
+		if err := db.Create(order).Error; err != nil {
+			t.Fatalf("❌ error %v", err)
 		}
 
 		url := fmt.Sprintf("/api/order/%s/working", "00000000-0000-0000-0000-000000000000")
@@ -503,13 +395,13 @@ func TestOrder_E2E(t *testing.T) {
 		assert.Equal(t, http.StatusNotFound, res.Code)
 
 		var result model.Order
-		err = db.Where("id = ?", order.ID).First(&result).Error
+		err := db.Where("id = ?", order.ID).First(&result).Error
 
 		assert.NoError(t, err)
 		assert.Equal(t, order.Status, result.Status)
 	})
 
-	t.Run("should fail when trying working an order with invalid uuid", func(t *testing.T) {
+	t.Run("should fail when trying to set the order status to working with invalid uuid", func(t *testing.T) {
 		res := executeRequest(r, http.MethodPost, "/api/order/invalid-uuid/working", nil)
 		assert.Equal(t, http.StatusBadRequest, res.Code)
 	})
