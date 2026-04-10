@@ -80,6 +80,7 @@ func main() {
 			r.Get("/table", tableHandler.FindAll)
 
 			r.Post("/order", orderHandler.Create)
+			r.Post("/order/{id}/approve", orderHandler.Approve)
 
 			r.Post("/product", productHandler.Create)
 			r.Delete("/product/{id}", productHandler.Delete)

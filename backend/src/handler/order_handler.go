@@ -2,12 +2,15 @@ package handler
 
 import (
 	"encoding/json"
+	"errors"
 	"net/http"
 
 	"flash-pdv/src/dto"
+	"flash-pdv/src/model"
 	"flash-pdv/src/service"
 	"flash-pdv/src/utils"
 
+	"github.com/go-chi/chi/v5"
 	"github.com/go-playground/validator/v10"
 )
 
@@ -48,4 +51,142 @@ func (h *OrderHandler) Create(w http.ResponseWriter, r *http.Request) {
 	}
 
 	w.WriteHeader(http.StatusCreated)
+}
+
+func (h *OrderHandler) Approve(w http.ResponseWriter, r *http.Request) {
+	id := chi.URLParam(r, "id")
+
+	v := validator.New()
+	if err := v.Var(id, "required,uuid"); err != nil {
+		respondWithError(w, http.StatusBadRequest, err.Error(), nil)
+		return
+	}
+
+	if err := h.service.Approve(id); err != nil {
+		switch {
+		case errors.Is(err, model.ErrOrderNotFound):
+			respondWithError(w, http.StatusNotFound, err.Error(), nil)
+			return
+		default:
+			respondWithError(w, http.StatusInternalServerError, err.Error(), nil)
+			return
+		}
+	}
+
+	w.WriteHeader(http.StatusOK)
+}
+
+func (h *OrderHandler) Working(w http.ResponseWriter, r *http.Request) {
+	id := chi.URLParam(r, "id")
+
+	v := validator.New()
+	if err := v.Var(id, "required,uuid"); err != nil {
+		respondWithError(w, http.StatusBadRequest, err.Error(), nil)
+		return
+	}
+
+	if err := h.service.Working(id); err != nil {
+		switch {
+		case errors.Is(err, model.ErrOrderNotFound):
+			respondWithError(w, http.StatusNotFound, err.Error(), nil)
+			return
+		default:
+			respondWithError(w, http.StatusInternalServerError, err.Error(), nil)
+			return
+		}
+	}
+
+	w.WriteHeader(http.StatusOK)
+}
+
+func (h *OrderHandler) Ready(w http.ResponseWriter, r *http.Request) {
+	id := chi.URLParam(r, "id")
+
+	v := validator.New()
+	if err := v.Var(id, "required,uuid"); err != nil {
+		respondWithError(w, http.StatusBadRequest, err.Error(), nil)
+		return
+	}
+
+	if err := h.service.Ready(id); err != nil {
+		switch {
+		case errors.Is(err, model.ErrOrderNotFound):
+			respondWithError(w, http.StatusNotFound, err.Error(), nil)
+			return
+		default:
+			respondWithError(w, http.StatusInternalServerError, err.Error(), nil)
+			return
+		}
+	}
+
+	w.WriteHeader(http.StatusOK)
+}
+
+func (h *OrderHandler) OutForDelivery(w http.ResponseWriter, r *http.Request) {
+	id := chi.URLParam(r, "id")
+
+	v := validator.New()
+	if err := v.Var(id, "required,uuid"); err != nil {
+		respondWithError(w, http.StatusBadRequest, err.Error(), nil)
+		return
+	}
+
+	if err := h.service.OutForDelivery(id); err != nil {
+		switch {
+		case errors.Is(err, model.ErrOrderNotFound):
+			respondWithError(w, http.StatusNotFound, err.Error(), nil)
+			return
+		default:
+			respondWithError(w, http.StatusInternalServerError, err.Error(), nil)
+			return
+		}
+	}
+
+	w.WriteHeader(http.StatusOK)
+}
+
+func (h *OrderHandler) Completed(w http.ResponseWriter, r *http.Request) {
+	id := chi.URLParam(r, "id")
+
+	v := validator.New()
+	if err := v.Var(id, "required,uuid"); err != nil {
+		respondWithError(w, http.StatusBadRequest, err.Error(), nil)
+		return
+	}
+
+	if err := h.service.Completed(id); err != nil {
+		switch {
+		case errors.Is(err, model.ErrOrderNotFound):
+			respondWithError(w, http.StatusNotFound, err.Error(), nil)
+			return
+		default:
+			respondWithError(w, http.StatusInternalServerError, err.Error(), nil)
+			return
+		}
+	}
+
+	w.WriteHeader(http.StatusOK)
+}
+
+func (h *OrderHandler) Canceled(w http.ResponseWriter, r *http.Request) {
+	id := chi.URLParam(r, "id")
+
+	v := validator.New()
+	if err := v.Var(id, "required,uuid"); err != nil {
+		respondWithError(w, http.StatusBadRequest, err.Error(), nil)
+		return
+	}
+
+	if err := h.service.Canceled(id); err != nil {
+		switch {
+		case errors.Is(err, model.ErrOrderNotFound):
+			respondWithError(w, http.StatusNotFound, err.Error(), nil)
+			return
+		default:
+			respondWithError(w, http.StatusInternalServerError, err.Error(), nil)
+			return
+		}
+	}
+
+	w.WriteHeader(http.StatusOK)
 }

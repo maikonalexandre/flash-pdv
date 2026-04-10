@@ -1,6 +1,7 @@
 package model
 
 import (
+	"errors"
 	"time"
 )
 
@@ -41,3 +42,7 @@ type Order struct {
 	ServiceTax  uint
 	Products    any `gorm:"type:jsonb"`
 }
+
+var (
+	ErrOrderNotFound = errors.New("order not found")
+)

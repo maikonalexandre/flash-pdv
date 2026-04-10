@@ -10,6 +10,7 @@ import (
 	"flash-pdv/src/repository"
 	"flash-pdv/src/service"
 	"flash-pdv/src/utils"
+	"fmt"
 	"net/http"
 	"net/http/httptest"
 
@@ -29,16 +30,18 @@ func TestOrder_E2E(t *testing.T) {
 
 	r := chi.NewRouter()
 	r.Post("/api/order", orderHandler.Create)
+	r.Post("/api/order/{id}/approve", orderHandler.Approve)
+
+	operator := &model.Operator{
+		Name:  "order_1",
+		Login: "order1",
+		Pin:   "0000",
+		Role:  "ADMIN",
+	}
+
+	db.Create(operator)
 
 	t.Run("should create a order successfully", func(t *testing.T) {
-		operator := &model.Operator{
-			Name:  "order_1",
-			Login: "order1",
-			Pin:   "0000",
-			Role:  "ADMIN",
-		}
-		db.Create(operator)
-
 		input := dto.CreateOrderInput{
 			Type:     "BALCAO",
 			Priority: "NORMAL",
@@ -78,5 +81,71 @@ func TestOrder_E2E(t *testing.T) {
 		var count int64
 		db.Model(&model.Order{}).Where("operator_id = ?", operator.ID).Count(&count)
 		assert.Equal(t, int64(1), count)
+	})
+
+	t.Run("should approve an order successfully", func(t *testing.T) {
+		order := &model.Order{
+			Type:       "BALCAO",
+			Priority:   "NORMAL",
+			Status:     "ABERTO",
+			OperatorID: operator.ID,
+			Products: []*dto.OrderProductInput{
+				&dto.OrderProductInput{
+					Name:        "Pizza a moda",
+					Description: "Mussarela, batata palha, frango catupiri, oregano e frango",
+					Price:       3700,
+					Category:    "ALIMENTOS",
+				},
+			},
+		}
+
+		err := db.Create(order).Error
+		if err != nil {
+			t.Fatalf("Something went wrong %v", err)
+		}
+
+		url := fmt.Sprintf("/api/order/%s/approve", order.ID)
+		res := executeRequest(r, http.MethodPost, url, nil)
+
+		assert.Equal(t, http.StatusOK, res.Code)
+
+		var result model.Order
+		err = db.Where("id = ?", order.ID).First(&result).Error
+
+		assert.NoError(t, err)
+		assert.Equal(t, "CONFIRMADO", result.Status)
+	})
+
+	t.Run("should fail when trying approve an order with invalid id", func(t *testing.T) {
+		order := &model.Order{
+			Type:       "BALCAO",
+			Priority:   "NORMAL",
+			Status:     "ABERTO",
+			OperatorID: operator.ID,
+			Products: []*dto.OrderProductInput{
+				&dto.OrderProductInput{
+					Name:        "Pizza a moda",
+					Description: "Mussarela, batata palha, frango catupiri, oregano e frango",
+					Price:       3700,
+					Category:    "ALIMENTOS",
+				},
+			},
+		}
+
+		err := db.Create(order).Error
+		if err != nil {
+			t.Fatalf("Something went wrong %v", err)
+		}
+
+		url := fmt.Sprintf("/api/order/%s/approve", "00000000-0000-0000-0000-000000000000")
+		res := executeRequest(r, http.MethodPost, url, nil)
+
+		assert.Equal(t, http.StatusNotFound, res.Code)
+
+		var result model.Order
+		err = db.Where("id = ?", order.ID).First(&result).Error
+
+		assert.NoError(t, err)
+		assert.Equal(t, order.Status, result.Status)
 	})
 }

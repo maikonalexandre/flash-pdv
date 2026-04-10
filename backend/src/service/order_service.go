@@ -8,6 +8,12 @@ import (
 
 type OrderService interface {
 	Create(operatorId string, input dto.CreateOrderInput) error
+	Approve(id string) error
+	Working(id string) error
+	Ready(id string) error
+	OutForDelivery(id string) error
+	Completed(id string) error
+	Canceled(id string) error
 }
 
 type orderService struct {
@@ -85,4 +91,58 @@ func (s *orderService) Create(operatorId string, input dto.CreateOrderInput) err
 	}
 
 	return s.repo.Create(order)
+}
+
+func (s *orderService) Approve(id string) error {
+	order := &model.Order{
+		Base:   model.Base{ID: id},
+		Status: "CONFIRMADO",
+	}
+
+	return s.repo.Update(order)
+}
+
+func (s *orderService) Working(id string) error {
+	order := &model.Order{
+		Base:   model.Base{ID: id},
+		Status: "EM_PREPARO",
+	}
+
+	return s.repo.Update(order)
+}
+
+func (s *orderService) Ready(id string) error {
+	order := &model.Order{
+		Base:   model.Base{ID: id},
+		Status: "PRONTO",
+	}
+
+	return s.repo.Update(order)
+}
+
+func (s *orderService) OutForDelivery(id string) error {
+	order := &model.Order{
+		Base:   model.Base{ID: id},
+		Status: "SAIU_ENTREGA",
+	}
+
+	return s.repo.Update(order)
+}
+
+func (s *orderService) Completed(id string) error {
+	order := &model.Order{
+		Base:   model.Base{ID: id},
+		Status: "FINALIZADO",
+	}
+
+	return s.repo.Update(order)
+}
+
+func (s *orderService) Canceled(id string) error {
+	order := &model.Order{
+		Base:   model.Base{ID: id},
+		Status: "CANCELADO",
+	}
+
+	return s.repo.Update(order)
 }

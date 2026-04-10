@@ -24,5 +24,15 @@ func (r *orderRepository) Create(order *model.Order) error {
 }
 
 func (r *orderRepository) Update(order *model.Order) error {
-	return r.db.Save(order).Error
+	result := r.db.Updates(order)
+
+	if result.Error != nil {
+		return result.Error
+	}
+
+	if result.RowsAffected == 0 {
+		return model.ErrOrderNotFound
+	}
+
+	return nil
 }
