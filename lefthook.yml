@@ -1,6 +1,8 @@
 pre-commit:
   parallel: false
   commands:
+    fix-dependencies:
+      run:  cd ./backend && go mod tidy
     backend-test:
       run: cd ./backend && go test ./src/e2e
       fail_on_error: true
