@@ -80,12 +80,12 @@ func main() {
 			r.Get("/table", tableHandler.FindAll)
 
 			r.Post("/order", orderHandler.Create)
-			r.Post("/order/{id}/approve", orderHandler.Approve)
-			r.Post("/order/{id}/canceled", orderHandler.Canceled)
-			r.Post("/order/{id}/completed", orderHandler.Completed)
-			r.Post("/order/{id}/delivery", orderHandler.OutForDelivery)
-			r.Post("/order/{id}/ready", orderHandler.Ready)
-			r.Post("/order/{id}/working", orderHandler.Working)
+			r.Patch("/order/{id}/approve", orderHandler.Approve)
+			r.Patch("/order/{id}/canceled", orderHandler.Canceled)
+			r.Patch("/order/{id}/completed", orderHandler.Completed)
+			r.Patch("/order/{id}/delivery", orderHandler.OutForDelivery)
+			r.Patch("/order/{id}/ready", orderHandler.Ready)
+			r.Patch("/order/{id}/working", orderHandler.Working)
 
 			r.Post("/product", productHandler.Create)
 			r.Delete("/product/{id}", productHandler.Delete)

@@ -18,6 +18,7 @@ import (
 
 	"github.com/go-chi/chi/v5"
 	"github.com/stretchr/testify/assert"
+	"gorm.io/gorm"
 )
 
 func TestOrder_E2E(t *testing.T) {
@@ -30,12 +31,12 @@ func TestOrder_E2E(t *testing.T) {
 
 	r := chi.NewRouter()
 	r.Post("/api/order", orderHandler.Create)
-	r.Post("/api/order/{id}/approve", orderHandler.Approve)
-	r.Post("/api/order/{id}/canceled", orderHandler.Canceled)
-	r.Post("/api/order/{id}/completed", orderHandler.Completed)
-	r.Post("/api/order/{id}/delivery", orderHandler.OutForDelivery)
-	r.Post("/api/order/{id}/ready", orderHandler.Ready)
-	r.Post("/api/order/{id}/working", orderHandler.Working)
+	r.Patch("/api/order/{id}/approve", orderHandler.Approve)
+	r.Patch("/api/order/{id}/canceled", orderHandler.Canceled)
+	r.Patch("/api/order/{id}/completed", orderHandler.Completed)
+	r.Patch("/api/order/{id}/delivery", orderHandler.OutForDelivery)
+	r.Patch("/api/order/{id}/ready", orderHandler.Ready)
+	r.Patch("/api/order/{id}/working", orderHandler.Working)
 
 	operator := &model.Operator{
 		Name:  "order_1",
@@ -89,320 +90,175 @@ func TestOrder_E2E(t *testing.T) {
 	})
 
 	t.Run("should approve an order successfully", func(t *testing.T) {
-		order := &model.Order{
-			Type:       "BALCAO",
-			Priority:   "NORMAL",
-			Status:     "ABERTO",
-			OperatorID: operator.ID,
-		}
-
-		if err := db.Create(order).Error; err != nil {
-			t.Fatalf("❌ error %v", err)
-		}
+		order := seedOrder(t, db, operator.ID)
 
 		url := fmt.Sprintf("/api/order/%s/approve", order.ID)
-		res := executeRequest(r, http.MethodPost, url, nil)
-
+		res := executeRequest(r, http.MethodPatch, url, nil)
 		assert.Equal(t, http.StatusOK, res.Code)
 
-		var result model.Order
-		err := db.Where("id = ?", order.ID).First(&result).Error
-
-		assert.NoError(t, err)
-		assert.Equal(t, "CONFIRMADO", result.Status)
+		assertOrderStatus(t, db, order.ID, "CONFIRMADO")
 	})
 
 	t.Run("should fail when trying approve an order with non-existent id", func(t *testing.T) {
-		order := &model.Order{
-			Type:       "BALCAO",
-			Priority:   "NORMAL",
-			Status:     "ABERTO",
-			OperatorID: operator.ID,
-		}
-
-		if err := db.Create(order).Error; err != nil {
-			t.Fatalf("❌ error %v", err)
-		}
+		order := seedOrder(t, db, operator.ID)
 
 		url := fmt.Sprintf("/api/order/%s/approve", "00000000-0000-0000-0000-000000000000")
-		res := executeRequest(r, http.MethodPost, url, nil)
-
+		res := executeRequest(r, http.MethodPatch, url, nil)
 		assert.Equal(t, http.StatusNotFound, res.Code)
 
-		var result model.Order
-		err := db.Where("id = ?", order.ID).First(&result).Error
-
-		assert.NoError(t, err)
-		assert.Equal(t, order.Status, result.Status)
+		assertOrderStatus(t, db, order.ID, order.Status)
 	})
 
 	t.Run("should fail when trying approve an order with invalid uuid", func(t *testing.T) {
-		res := executeRequest(r, http.MethodPost, "/api/order/invalid-uuid/approve", nil)
+		res := executeRequest(r, http.MethodPatch, "/api/order/invalid-uuid/approve", nil)
 		assert.Equal(t, http.StatusBadRequest, res.Code)
 	})
 
 	t.Run("should cancel an order successfully", func(t *testing.T) {
-		order := &model.Order{
-			Type:       "BALCAO",
-			Priority:   "NORMAL",
-			Status:     "ABERTO",
-			OperatorID: operator.ID,
-		}
-
-		if err := db.Create(order).Error; err != nil {
-			t.Fatalf("❌ error %v", err)
-		}
+		order := seedOrder(t, db, operator.ID)
 
 		url := fmt.Sprintf("/api/order/%s/canceled", order.ID)
-		res := executeRequest(r, http.MethodPost, url, nil)
-
+		res := executeRequest(r, http.MethodPatch, url, nil)
 		assert.Equal(t, http.StatusOK, res.Code)
 
-		var result model.Order
-		err := db.Where("id = ?", order.ID).First(&result).Error
-
-		assert.NoError(t, err)
-		assert.Equal(t, "CANCELADO", result.Status)
+		assertOrderStatus(t, db, order.ID, "CANCELADO")
 	})
 
 	t.Run("should fail when trying to cancel an order with non-existent id", func(t *testing.T) {
-		order := &model.Order{
-			Type:       "BALCAO",
-			Priority:   "NORMAL",
-			Status:     "ABERTO",
-			OperatorID: operator.ID,
-		}
-
-		if err := db.Create(order).Error; err != nil {
-			t.Fatalf("❌ error %v", err)
-		}
+		order := seedOrder(t, db, operator.ID)
 
 		url := fmt.Sprintf("/api/order/%s/canceled", "00000000-0000-0000-0000-000000000000")
-		res := executeRequest(r, http.MethodPost, url, nil)
-
+		res := executeRequest(r, http.MethodPatch, url, nil)
 		assert.Equal(t, http.StatusNotFound, res.Code)
 
-		var result model.Order
-		err := db.Where("id = ?", order.ID).First(&result).Error
-
-		assert.NoError(t, err)
-		assert.Equal(t, order.Status, result.Status)
+		assertOrderStatus(t, db, order.ID, order.Status)
 	})
 
 	t.Run("should fail when trying to cancel an order with invalid uuid", func(t *testing.T) {
-		res := executeRequest(r, http.MethodPost, "/api/order/invalid-uuid/canceled", nil)
+		res := executeRequest(r, http.MethodPatch, "/api/order/invalid-uuid/canceled", nil)
 		assert.Equal(t, http.StatusBadRequest, res.Code)
 	})
 
 	t.Run("should complete an order successfully", func(t *testing.T) {
-		order := &model.Order{
-			Type:       "BALCAO",
-			Priority:   "NORMAL",
-			Status:     "ABERTO",
-			OperatorID: operator.ID,
-		}
-
-		if err := db.Create(order).Error; err != nil {
-			t.Fatalf("❌ error %v", err)
-		}
+		order := seedOrder(t, db, operator.ID)
 
 		url := fmt.Sprintf("/api/order/%s/completed", order.ID)
-		res := executeRequest(r, http.MethodPost, url, nil)
-
+		res := executeRequest(r, http.MethodPatch, url, nil)
 		assert.Equal(t, http.StatusOK, res.Code)
 
-		var result model.Order
-		err := db.Where("id = ?", order.ID).First(&result).Error
-
-		assert.NoError(t, err)
-		assert.Equal(t, "FINALIZADO", result.Status)
+		assertOrderStatus(t, db, order.ID, "FINALIZADO")
 	})
 
 	t.Run("should fail when trying to complete an order with non-existent id", func(t *testing.T) {
-		order := &model.Order{
-			Type:       "BALCAO",
-			Priority:   "NORMAL",
-			Status:     "ABERTO",
-			OperatorID: operator.ID,
-		}
-
-		if err := db.Create(order).Error; err != nil {
-			t.Fatalf("❌ error %v", err)
-		}
+		order := seedOrder(t, db, operator.ID)
 
 		url := fmt.Sprintf("/api/order/%s/completed", "00000000-0000-0000-0000-000000000000")
-		res := executeRequest(r, http.MethodPost, url, nil)
-
+		res := executeRequest(r, http.MethodPatch, url, nil)
 		assert.Equal(t, http.StatusNotFound, res.Code)
 
-		var result model.Order
-		err := db.Where("id = ?", order.ID).First(&result).Error
-
-		assert.NoError(t, err)
-		assert.Equal(t, order.Status, result.Status)
+		assertOrderStatus(t, db, order.ID, order.Status)
 	})
 
 	t.Run("should fail when trying to complete an order with invalid uuid", func(t *testing.T) {
-		res := executeRequest(r, http.MethodPost, "/api/order/invalid-uuid/completed", nil)
+		res := executeRequest(r, http.MethodPatch, "/api/order/invalid-uuid/completed", nil)
 		assert.Equal(t, http.StatusBadRequest, res.Code)
 	})
 
 	t.Run("should set the order status to sent for delivery successfully ", func(t *testing.T) {
-		order := &model.Order{
-			Type:       "BALCAO",
-			Priority:   "NORMAL",
-			Status:     "ABERTO",
-			OperatorID: operator.ID,
-		}
-
-		if err := db.Create(order).Error; err != nil {
-			t.Fatalf("❌ error %v", err)
-		}
+		order := seedOrder(t, db, operator.ID)
 
 		url := fmt.Sprintf("/api/order/%s/delivery", order.ID)
-		res := executeRequest(r, http.MethodPost, url, nil)
-
+		res := executeRequest(r, http.MethodPatch, url, nil)
 		assert.Equal(t, http.StatusOK, res.Code)
 
-		var result model.Order
-		err := db.Where("id = ?", order.ID).First(&result).Error
-
-		assert.NoError(t, err)
-		assert.Equal(t, "SAIU_ENTREGA", result.Status)
+		assertOrderStatus(t, db, order.ID, "SAIU_ENTREGA")
 	})
 
 	t.Run("should fail when trying to set the order status to sent for delivery with non-existent id", func(t *testing.T) {
-		order := &model.Order{
-			Type:       "BALCAO",
-			Priority:   "NORMAL",
-			Status:     "ABERTO",
-			OperatorID: operator.ID,
-		}
-
-		if err := db.Create(order).Error; err != nil {
-			t.Fatalf("❌ error %v", err)
-		}
+		order := seedOrder(t, db, operator.ID)
 
 		url := fmt.Sprintf("/api/order/%s/delivery", "00000000-0000-0000-0000-000000000000")
-		res := executeRequest(r, http.MethodPost, url, nil)
-
+		res := executeRequest(r, http.MethodPatch, url, nil)
 		assert.Equal(t, http.StatusNotFound, res.Code)
 
-		var result model.Order
-		err := db.Where("id = ?", order.ID).First(&result).Error
-
-		assert.NoError(t, err)
-		assert.Equal(t, order.Status, result.Status)
+		assertOrderStatus(t, db, order.ID, order.Status)
 	})
 
 	t.Run("should fail when trying to set the order status to sent for delivery invalid uuid", func(t *testing.T) {
-		res := executeRequest(r, http.MethodPost, "/api/order/invalid-uuid/delivery", nil)
+		res := executeRequest(r, http.MethodPatch, "/api/order/invalid-uuid/delivery", nil)
 		assert.Equal(t, http.StatusBadRequest, res.Code)
 	})
 
 	t.Run("should set the order status to ready successfully", func(t *testing.T) {
-		order := &model.Order{
-			Type:       "BALCAO",
-			Priority:   "NORMAL",
-			Status:     "ABERTO",
-			OperatorID: operator.ID,
-		}
-
-		if err := db.Create(order).Error; err != nil {
-			t.Fatalf("❌ error %v", err)
-		}
+		order := seedOrder(t, db, operator.ID)
 
 		url := fmt.Sprintf("/api/order/%s/ready", order.ID)
-		res := executeRequest(r, http.MethodPost, url, nil)
-
+		res := executeRequest(r, http.MethodPatch, url, nil)
 		assert.Equal(t, http.StatusOK, res.Code)
 
-		var result model.Order
-		err := db.Where("id = ?", order.ID).First(&result).Error
-
-		assert.NoError(t, err)
-		assert.Equal(t, "PRONTO", result.Status)
+		assertOrderStatus(t, db, order.ID, "PRONTO")
 	})
 
 	t.Run("should fail when trying to set the order status to ready with non-existent id", func(t *testing.T) {
-		order := &model.Order{
-			Type:       "BALCAO",
-			Priority:   "NORMAL",
-			Status:     "ABERTO",
-			OperatorID: operator.ID,
-		}
-
-		if err := db.Create(order).Error; err != nil {
-			t.Fatalf("❌ error %v", err)
-		}
+		order := seedOrder(t, db, operator.ID)
 
 		url := fmt.Sprintf("/api/order/%s/ready", "00000000-0000-0000-0000-000000000000")
-		res := executeRequest(r, http.MethodPost, url, nil)
-
+		res := executeRequest(r, http.MethodPatch, url, nil)
 		assert.Equal(t, http.StatusNotFound, res.Code)
 
-		var result model.Order
-		err := db.Where("id = ?", order.ID).First(&result).Error
-
-		assert.NoError(t, err)
-		assert.Equal(t, order.Status, result.Status)
+		assertOrderStatus(t, db, order.ID, order.Status)
 	})
 
 	t.Run("should fail when trying to set the order status to ready with invalid uuid", func(t *testing.T) {
-		res := executeRequest(r, http.MethodPost, "/api/order/invalid-uuid/ready", nil)
+		res := executeRequest(r, http.MethodPatch, "/api/order/invalid-uuid/ready", nil)
 		assert.Equal(t, http.StatusBadRequest, res.Code)
 	})
 
 	t.Run("should set the order status to working successfully", func(t *testing.T) {
-		order := &model.Order{
-			Type:       "BALCAO",
-			Priority:   "NORMAL",
-			Status:     "ABERTO",
-			OperatorID: operator.ID,
-		}
-
-		if err := db.Create(order).Error; err != nil {
-			t.Fatalf("❌ error %v", err)
-		}
+		order := seedOrder(t, db, operator.ID)
 
 		url := fmt.Sprintf("/api/order/%s/working", order.ID)
-		res := executeRequest(r, http.MethodPost, url, nil)
-
+		res := executeRequest(r, http.MethodPatch, url, nil)
 		assert.Equal(t, http.StatusOK, res.Code)
 
-		var result model.Order
-		err := db.Where("id = ?", order.ID).First(&result).Error
-
-		assert.NoError(t, err)
-		assert.Equal(t, "EM_PREPARO", result.Status)
+		assertOrderStatus(t, db, order.ID, "EM_PREPARO")
 	})
 
 	t.Run("should fail when trying to set the order status to working with non-existent id", func(t *testing.T) {
-		order := &model.Order{
-			Type:       "BALCAO",
-			Priority:   "NORMAL",
-			Status:     "ABERTO",
-			OperatorID: operator.ID,
-		}
-
-		if err := db.Create(order).Error; err != nil {
-			t.Fatalf("❌ error %v", err)
-		}
+		order := seedOrder(t, db, operator.ID)
 
 		url := fmt.Sprintf("/api/order/%s/working", "00000000-0000-0000-0000-000000000000")
-		res := executeRequest(r, http.MethodPost, url, nil)
-
+		res := executeRequest(r, http.MethodPatch, url, nil)
 		assert.Equal(t, http.StatusNotFound, res.Code)
 
-		var result model.Order
-		err := db.Where("id = ?", order.ID).First(&result).Error
-
-		assert.NoError(t, err)
-		assert.Equal(t, order.Status, result.Status)
+		assertOrderStatus(t, db, order.ID, order.Status)
 	})
 
 	t.Run("should fail when trying to set the order status to working with invalid uuid", func(t *testing.T) {
-		res := executeRequest(r, http.MethodPost, "/api/order/invalid-uuid/working", nil)
+		res := executeRequest(r, http.MethodPatch, "/api/order/invalid-uuid/working", nil)
 		assert.Equal(t, http.StatusBadRequest, res.Code)
 	})
+}
+
+func seedOrder(t *testing.T, db *gorm.DB, operatorID string) *model.Order {
+	order := &model.Order{
+		Type:       "BALCAO",
+		Priority:   "NORMAL",
+		Status:     "ABERTO",
+		OperatorID: operatorID,
+	}
+
+	if err := db.Create(order).Error; err != nil {
+		t.Fatalf("❌ error: %v", err)
+	}
+
+	return order
+}
+
+func assertOrderStatus(t *testing.T, db *gorm.DB, orderID string, expectedStatus string) {
+	t.Helper()
+	var result model.Order
+	err := db.First(&result, "id = ?", orderID).Error
+	assert.NoError(t, err)
+	assert.Equal(t, expectedStatus, result.Status)
 }
