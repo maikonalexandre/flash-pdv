@@ -57,8 +57,12 @@ func main() {
 	modifiersGroupRepository := repository.NewModifiersGroupRepository(db)
 	optionRepository := repository.NewOptionRepository(db)
 
+	categoryRepository := repository.NewCategoryRepository(db)
+	categoryService := service.NewCategoryService(categoryRepository)
+	categoryHandler := handler.NewCategoryHandler(categoryService)
+
 	productRepository := repository.NewProductRepository(db)
-	pureProductService := service.NewProductService(productRepository, modifiersGroupRepository, optionRepository)
+	pureProductService := service.NewProductService(productRepository, modifiersGroupRepository, optionRepository, categoryRepository)
 	productService := decorator.NewProductTransactionDecorator(pureProductService, uow)
 	productHandler := handler.NewProductHandler(productService)
 
@@ -71,6 +75,9 @@ func main() {
 			r.With(auth.CheckRole("ADMIN")).Route("/", func(r chi.Router) {
 				r.Post("/table", tableHandler.Create)
 				r.Delete("/table/{id}", tableHandler.Delete)
+
+				r.Post("/category", categoryHandler.Create)
+				r.Delete("/category/{id}", categoryHandler.Delete)
 
 				r.Get("/operator", operatorHandler.FindAll)
 				r.Post("/operator", operatorHandler.Create)

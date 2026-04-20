@@ -13,6 +13,7 @@ import (
 	"testing"
 
 	"github.com/go-chi/chi/v5"
+	"github.com/google/uuid"
 	"github.com/stretchr/testify/assert"
 )
 
@@ -24,9 +25,10 @@ func TestProduct_E2E(t *testing.T) {
 
 	modifiersGroupRepository := repository.NewModifiersGroupRepository(db)
 	optionRepository := repository.NewOptionRepository(db)
+	categoryRepository := repository.NewCategoryRepository(db)
 
 	productRepository := repository.NewProductRepository(db)
-	pureProductService := service.NewProductService(productRepository, modifiersGroupRepository, optionRepository)
+	pureProductService := service.NewProductService(productRepository, modifiersGroupRepository, optionRepository, categoryRepository)
 	productService := decorator.NewProductTransactionDecorator(pureProductService, uow)
 
 	productHandler := handler.NewProductHandler(productService)
@@ -36,11 +38,14 @@ func TestProduct_E2E(t *testing.T) {
 	r.Delete("/api/product/{id}", productHandler.Delete)
 
 	t.Run("should create a product successfully", func(t *testing.T) {
+		category := &model.Category{Name: "ALIMENTOS"}
+		db.Create(category)
+
 		input := dto.CreateProductInput{
 			Name:        "Pizza americana",
 			Description: "Molho, Tomate, Frango, Calabresa e Batata palha",
 			Price:       900,
-			Category:    "ALIMENTOS",
+			CategoryIDs: []uuid.UUID{category.ID},
 			Modifiers: []*dto.CreateModifiersGroupInput{
 				&dto.CreateModifiersGroupInput{
 					Name:          "Acompanhamentos",
@@ -73,7 +78,6 @@ func TestProduct_E2E(t *testing.T) {
 		input := dto.CreateProductInput{
 			Description: "Molho, Tomate, Frango, Calabresa e Batata palha",
 			Price:       900,
-			Category:    "ALIMENTOS",
 		}
 
 		res := executeRequest(r, http.MethodPost, "/api/product", input)
@@ -82,9 +86,8 @@ func TestProduct_E2E(t *testing.T) {
 
 	t.Run("should fail when description is missing", func(t *testing.T) {
 		input := dto.CreateProductInput{
-			Name:     "Pizza americana",
-			Price:    900,
-			Category: "ALIMENTOS",
+			Name:  "Pizza americana",
+			Price: 900,
 		}
 
 		res := executeRequest(r, http.MethodPost, "/api/product", input)
@@ -95,7 +98,6 @@ func TestProduct_E2E(t *testing.T) {
 		input := dto.CreateProductInput{
 			Name:        "Pizza americana",
 			Description: "Descrição",
-			Category:    "ALIMENTOS",
 		}
 
 		res := executeRequest(r, http.MethodPost, "/api/product", input)
@@ -106,7 +108,6 @@ func TestProduct_E2E(t *testing.T) {
 		input := dto.CreateProductInput{
 			Name:        "Pizza americana",
 			Description: "Descrição",
-			Category:    "ALIMENTOS",
 		}
 
 		res := executeRequest(r, http.MethodPost, "/api/product", input)
@@ -118,7 +119,6 @@ func TestProduct_E2E(t *testing.T) {
 			Name:        "Pizza americana",
 			Description: "Molho, Tomate, Frango, Calabresa e Batata palha",
 			Price:       900,
-			Category:    "ALIMENTOS",
 			Modifiers: []*dto.CreateModifiersGroupInput{
 				&dto.CreateModifiersGroupInput{
 					Type:          "MULTIPLO",
@@ -147,7 +147,6 @@ func TestProduct_E2E(t *testing.T) {
 			Name:        "Pizza americana",
 			Description: "Molho, Tomate, Frango, Calabresa e Batata palha",
 			Price:       900,
-			Category:    "ALIMENTOS",
 			Modifiers: []*dto.CreateModifiersGroupInput{
 				&dto.CreateModifiersGroupInput{
 					Name:          "Acompanhamentos",
@@ -176,7 +175,6 @@ func TestProduct_E2E(t *testing.T) {
 			Name:        "Pizza americana",
 			Description: "Molho, Tomate, Frango, Calabresa e Batata palha",
 			Price:       900,
-			Category:    "ALIMENTOS",
 			Modifiers: []*dto.CreateModifiersGroupInput{
 				&dto.CreateModifiersGroupInput{
 					Name:          "Acompanhamentos",
@@ -195,7 +193,6 @@ func TestProduct_E2E(t *testing.T) {
 			Name:        "Pizza americana",
 			Description: "Molho, Tomate, Frango, Calabresa e Batata palha",
 			Price:       900,
-			Category:    "ALIMENTOS",
 			Modifiers: []*dto.CreateModifiersGroupInput{
 				&dto.CreateModifiersGroupInput{
 					Name:          "Acompanhamentos",
@@ -226,7 +223,6 @@ func TestProduct_E2E(t *testing.T) {
 
 		db.Create(option)
 
-		category := "BEBIDAS"
 		modifier := &model.ModifiersGroup{
 			Name:          "Acompanhamentos",
 			Type:          "MULTIPLO",
@@ -243,7 +239,6 @@ func TestProduct_E2E(t *testing.T) {
 			Name:        "Creme de Açai",
 			Description: "Creme de açai 500gm",
 			Price:       900,
-			Category:    &category,
 			ModifiersGroups: []model.ModifiersGroup{
 				*modifier,
 			},
@@ -265,16 +260,14 @@ func TestProduct_E2E(t *testing.T) {
 		assert.Equal(t, int64(0), modifierCount)
 
 		var optionCount int64
-		db.Model(&model.ModifiersGroup{}).Where("id = ?", option.ID).Count(&optionCount)
+		db.Model(&model.Option{}).Where("id = ?", option.ID).Count(&optionCount)
 		assert.Equal(t, int64(0), optionCount)
 	})
 
 	t.Run("should fail when delete a product with non-existent uuid", func(t *testing.T) {
-		category := "ALIMENTOS"
 		input := &model.Product{
 			Name:        "Pizza americana",
 			Description: "Descrição",
-			Category:    &category,
 		}
 
 		db.Create(input)

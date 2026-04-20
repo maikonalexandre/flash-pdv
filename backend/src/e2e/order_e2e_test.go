@@ -17,6 +17,7 @@ import (
 	"testing"
 
 	"github.com/go-chi/chi/v5"
+	"github.com/google/uuid"
 	"github.com/stretchr/testify/assert"
 	"gorm.io/gorm"
 )
@@ -56,7 +57,7 @@ func TestOrder_E2E(t *testing.T) {
 					Name:        "Pizza a moda",
 					Description: "Mussarela, batata palha, frango catupiri, oregano e frango",
 					Price:       3700,
-					Category:    "ALIMENTOS",
+					Categories:  []string{"ALIMENTOS"},
 					Modifiers: []*dto.OrderProductModifiers{
 						&dto.OrderProductModifiers{
 							Name: "Bordas",
@@ -240,12 +241,12 @@ func TestOrder_E2E(t *testing.T) {
 	})
 }
 
-func seedOrder(t *testing.T, db *gorm.DB, operatorID string) *model.Order {
+func seedOrder(t *testing.T, db *gorm.DB, operatorID uuid.UUID) *model.Order {
 	order := &model.Order{
 		Type:       "BALCAO",
 		Priority:   "NORMAL",
 		Status:     "ABERTO",
-		OperatorID: operatorID,
+		OperatorID: &operatorID,
 	}
 
 	if err := db.Create(order).Error; err != nil {
@@ -255,7 +256,7 @@ func seedOrder(t *testing.T, db *gorm.DB, operatorID string) *model.Order {
 	return order
 }
 
-func assertOrderStatus(t *testing.T, db *gorm.DB, orderID string, expectedStatus string) {
+func assertOrderStatus(t *testing.T, db *gorm.DB, orderID uuid.UUID, expectedStatus string) {
 	t.Helper()
 	var result model.Order
 	err := db.First(&result, "id = ?", orderID).Error

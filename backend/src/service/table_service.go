@@ -43,7 +43,7 @@ func (s *tableService) FindAll() ([]dto.TableOutput, error) {
 				CreatedAt: t.CreatedAt,
 				UpdatedAt: t.UpdatedAt,
 			},
-			ID:     t.ID,
+
 			Number: t.Number,
 		}
 	}

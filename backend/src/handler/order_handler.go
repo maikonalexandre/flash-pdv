@@ -12,6 +12,7 @@ import (
 
 	"github.com/go-chi/chi/v5"
 	"github.com/go-playground/validator/v10"
+	"github.com/google/uuid"
 )
 
 type OrderHandler struct {
@@ -54,10 +55,14 @@ func (h *OrderHandler) Create(w http.ResponseWriter, r *http.Request) {
 }
 
 func (h *OrderHandler) Approve(w http.ResponseWriter, r *http.Request) {
-	id := chi.URLParam(r, "id")
-
 	v := validator.New()
-	if err := v.Var(id, "required,uuid"); err != nil {
+	if err := v.Var(chi.URLParam(r, "id"), "required,uuid"); err != nil {
+		respondWithError(w, http.StatusBadRequest, err.Error(), nil)
+		return
+	}
+
+	id, err := uuid.Parse(chi.URLParam(r, "id"))
+	if err != nil {
 		respondWithError(w, http.StatusBadRequest, err.Error(), nil)
 		return
 	}
@@ -77,10 +82,14 @@ func (h *OrderHandler) Approve(w http.ResponseWriter, r *http.Request) {
 }
 
 func (h *OrderHandler) Working(w http.ResponseWriter, r *http.Request) {
-	id := chi.URLParam(r, "id")
-
 	v := validator.New()
-	if err := v.Var(id, "required,uuid"); err != nil {
+	if err := v.Var(chi.URLParam(r, "id"), "required,uuid"); err != nil {
+		respondWithError(w, http.StatusBadRequest, err.Error(), nil)
+		return
+	}
+
+	id, err := uuid.Parse(chi.URLParam(r, "id"))
+	if err != nil {
 		respondWithError(w, http.StatusBadRequest, err.Error(), nil)
 		return
 	}
@@ -100,10 +109,14 @@ func (h *OrderHandler) Working(w http.ResponseWriter, r *http.Request) {
 }
 
 func (h *OrderHandler) Ready(w http.ResponseWriter, r *http.Request) {
-	id := chi.URLParam(r, "id")
-
 	v := validator.New()
-	if err := v.Var(id, "required,uuid"); err != nil {
+	if err := v.Var(chi.URLParam(r, "id"), "required,uuid"); err != nil {
+		respondWithError(w, http.StatusBadRequest, err.Error(), nil)
+		return
+	}
+
+	id, err := uuid.Parse(chi.URLParam(r, "id"))
+	if err != nil {
 		respondWithError(w, http.StatusBadRequest, err.Error(), nil)
 		return
 	}
@@ -123,10 +136,14 @@ func (h *OrderHandler) Ready(w http.ResponseWriter, r *http.Request) {
 }
 
 func (h *OrderHandler) OutForDelivery(w http.ResponseWriter, r *http.Request) {
-	id := chi.URLParam(r, "id")
-
 	v := validator.New()
-	if err := v.Var(id, "required,uuid"); err != nil {
+	if err := v.Var(chi.URLParam(r, "id"), "required,uuid"); err != nil {
+		respondWithError(w, http.StatusBadRequest, err.Error(), nil)
+		return
+	}
+
+	id, err := uuid.Parse(chi.URLParam(r, "id"))
+	if err != nil {
 		respondWithError(w, http.StatusBadRequest, err.Error(), nil)
 		return
 	}
@@ -146,14 +163,17 @@ func (h *OrderHandler) OutForDelivery(w http.ResponseWriter, r *http.Request) {
 }
 
 func (h *OrderHandler) Completed(w http.ResponseWriter, r *http.Request) {
-	id := chi.URLParam(r, "id")
-
 	v := validator.New()
-	if err := v.Var(id, "required,uuid"); err != nil {
+	if err := v.Var(chi.URLParam(r, "id"), "required,uuid"); err != nil {
 		respondWithError(w, http.StatusBadRequest, err.Error(), nil)
 		return
 	}
 
+	id, err := uuid.Parse(chi.URLParam(r, "id"))
+	if err != nil {
+		respondWithError(w, http.StatusBadRequest, err.Error(), nil)
+		return
+	}
 	if err := h.service.Completed(id); err != nil {
 		switch {
 		case errors.Is(err, model.ErrOrderNotFound):
@@ -169,10 +189,14 @@ func (h *OrderHandler) Completed(w http.ResponseWriter, r *http.Request) {
 }
 
 func (h *OrderHandler) Canceled(w http.ResponseWriter, r *http.Request) {
-	id := chi.URLParam(r, "id")
-
 	v := validator.New()
-	if err := v.Var(id, "required,uuid"); err != nil {
+	if err := v.Var(chi.URLParam(r, "id"), "required,uuid"); err != nil {
+		respondWithError(w, http.StatusBadRequest, err.Error(), nil)
+		return
+	}
+
+	id, err := uuid.Parse(chi.URLParam(r, "id"))
+	if err != nil {
 		respondWithError(w, http.StatusBadRequest, err.Error(), nil)
 		return
 	}

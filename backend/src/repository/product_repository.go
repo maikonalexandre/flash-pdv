@@ -22,7 +22,7 @@ func NewProductRepository(db *gorm.DB) ProductRepository {
 }
 
 func (r *productRepository) Create(product *model.Product) error {
-	return r.db.Create(product).Error
+	return r.db.Omit("Categories.*").Create(product).Error
 }
 
 // func (r *productRepository) Update(product *model.Product) error {

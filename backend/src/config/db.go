@@ -45,6 +45,7 @@ func ConnectDB() (*gorm.DB, error) {
 		&model.Operator{},
 		&model.Table{},
 		&model.Order{},
+		&model.Category{},
 		&model.Product{},
 		&model.ModifiersGroup{},
 		&model.Option{},

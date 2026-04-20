@@ -5,15 +5,16 @@ import (
 	"time"
 
 	"github.com/golang-jwt/jwt/v5"
+	"github.com/google/uuid"
 )
 
 type Claims struct {
-	OperatorID string `json:"operator_id"`
-	Role       string `json:"role"`
+	OperatorID uuid.UUID `json:"operator_id"`
+	Role       string    `json:"role"`
 	jwt.RegisteredClaims
 }
 
-func GenerateToken(operatorID, role string) (string, error) {
+func GenerateToken(operatorID uuid.UUID, role string) (string, error) {
 	key := os.Getenv("JWT_SECRET_KEY")
 
 	expirationTime := time.Now().Add(24 * time.Hour) // 24 Horas

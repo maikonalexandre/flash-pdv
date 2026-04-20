@@ -8,13 +8,13 @@ import (
 )
 
 type Base struct {
-	ID        string `gorm:"type:uuid;primaryKey;"`
+	ID        uuid.UUID `gorm:"type:uuid;primaryKey;"`
 	CreatedAt time.Time
 	UpdatedAt time.Time
 	DeletedAt *time.Time `gorm:"index"`
 }
 
 func (b *Base) BeforeCreate(tx *gorm.DB) (err error) {
-	b.ID = uuid.New().String()
+	b.ID = uuid.New()
 	return
 }

@@ -2,26 +2,28 @@ package dto
 
 import (
 	"time"
+
+	"github.com/google/uuid"
 )
 
 type OrderModifiersOptions struct {
-	ID    string `json:"id"`
-	Name  string `json:"name" validate:"required"`
-	Price uint   `json:"price" validate:"required"`
+	ID    uuid.UUID `json:"id"`
+	Name  string    `json:"name" validate:"required"`
+	Price uint      `json:"price" validate:"required"`
 }
 
 type OrderProductModifiers struct {
-	ID      string                   `json:"id"`
+	ID      uuid.UUID                `json:"id"`
 	Name    string                   `json:"name" validate:"required"`
 	Options []*OrderModifiersOptions `json:"options" validate:"required,dive"`
 }
 
 type OrderProductInput struct {
-	ID          string `json:"id"`
-	Name        string `json:"name" validate:"required"`
-	Description string `json:"description" validate:"required"`
-	Price       uint   `json:"price" validate:"required"`
-	Category    string `json:"category" validate:"required,oneof=BEBIDAS ALIMENTOS OUTROS"`
+	ID          uuid.UUID `json:"id"`
+	Name        string    `json:"name" validate:"required"`
+	Description string    `json:"description" validate:"required"`
+	Price       uint      `json:"price" validate:"required"`
+	Categories  []string  `json:"category" validate:"required"`
 
 	Modifiers []*OrderProductModifiers `json:"modifiers" validate:"dive"`
 }
@@ -54,8 +56,8 @@ type CreateOrderInput struct {
 }
 
 type OrderOutput struct {
-	ID     string `json:"id"`
-	Number uint   `json:"number"`
+	ID     uuid.UUID `json:"id"`
+	Number uint      `json:"number"`
 
 	Status   string `json:"status"`
 	Origin   string `json:"origin"`

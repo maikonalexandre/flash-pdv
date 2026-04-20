@@ -6,6 +6,5 @@ type CreateTableInput struct {
 
 type TableOutput struct {
 	Base
-	ID     string `json:"id"`
-	Number uint   `json:"number"`
+	Number uint `json:"number"`
 }

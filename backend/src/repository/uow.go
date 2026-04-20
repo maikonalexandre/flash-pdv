@@ -9,6 +9,7 @@ type UnitOfWork interface {
 	ProductRepository() ProductRepository
 	ModifiersGroupRepository() ModifiersGroupRepository
 	OptionRepository() OptionRepository
+	CategoryRepository() CategoryRepository
 }
 
 type unitOfWork struct {
@@ -36,4 +37,8 @@ func (u *unitOfWork) ModifiersGroupRepository() ModifiersGroupRepository {
 
 func (u *unitOfWork) OptionRepository() OptionRepository {
 	return NewOptionRepository(u.db)
+}
+
+func (u *unitOfWork) CategoryRepository() CategoryRepository {
+	return NewCategoryRepository(u.db)
 }

@@ -42,6 +42,7 @@ func setupTestDB(t *testing.T) (*gorm.DB, func()) {
 
 	db, err := gorm.Open(gormpostgres.Open(connectionString), &gorm.Config{
 		TranslateError: true,
+		// Logger: logger.Default.LogMode(logger.Silent),
 	})
 	if err != nil {
 		t.Fatalf("GORM couldn't connect to database: %v", err)
@@ -51,6 +52,7 @@ func setupTestDB(t *testing.T) (*gorm.DB, func()) {
 		&model.Operator{},
 		&model.Table{},
 		&model.Order{},
+		&model.Category{},
 		&model.Product{},
 		&model.ModifiersGroup{},
 		&model.Option{},

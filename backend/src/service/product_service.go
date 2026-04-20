@@ -4,6 +4,7 @@ import (
 	"flash-pdv/src/dto"
 	"flash-pdv/src/model"
 	"flash-pdv/src/repository"
+	"fmt"
 )
 
 type ProductService interface {
@@ -15,17 +16,36 @@ type productService struct {
 	repo               repository.ProductRepository
 	modifiersGroupRepo repository.ModifiersGroupRepository
 	optionRepo         repository.OptionRepository
+	categoryRepo       repository.CategoryRepository
 }
 
-func NewProductService(repo repository.ProductRepository, modifiersGroupRepo repository.ModifiersGroupRepository, optionRepo repository.OptionRepository) ProductService {
-	return &productService{repo: repo, modifiersGroupRepo: modifiersGroupRepo, optionRepo: optionRepo}
+func NewProductService(repo repository.ProductRepository, modifiersGroupRepo repository.ModifiersGroupRepository, optionRepo repository.OptionRepository, categoryRepo repository.CategoryRepository) ProductService {
+	return &productService{repo: repo, modifiersGroupRepo: modifiersGroupRepo, optionRepo: optionRepo, categoryRepo: categoryRepo}
 }
 
 func (s *productService) Create(input dto.CreateProductInput) error {
+	var categories []model.Category
+
+	if len(input.CategoryIDs) > 0 {
+		fmt.Printf("Finding categories")
+		response, err := s.categoryRepo.FindManyByIds(input.CategoryIDs)
+
+		for _, r := range response {
+			fmt.Printf("\ncategory %s", r.Name)
+		}
+
+		if err != nil {
+			return err
+		}
+
+		categories = response
+	}
+
 	product := &model.Product{
 		Name:        input.Name,
 		Description: input.Description,
 		Price:       input.Price,
+		Categories:  categories,
 	}
 
 	err := s.repo.Create(product)

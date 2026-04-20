@@ -1,5 +1,7 @@
 package model
 
+import "github.com/google/uuid"
+
 type ModifiersGroup struct {
 	Base
 	Name          string `gorm:"type:text;size(100)"`
@@ -7,8 +9,8 @@ type ModifiersGroup struct {
 	MinSelections uint
 	MaxSelections uint
 
-	ProductID *string  `gorm:"not null"`
-	Product   *Product `gorm:"foreignKey:ProductID"`
+	ProductID *uuid.UUID `gorm:"not null"`
+	Product   *Product   `gorm:"foreignKey:ProductID"`
 
 	Options []Option `gorm:"foreignKey:ModifiersGroupID;constraint:OnUpdate:CASCADE,OnDelete:CASCADE;"`
 }

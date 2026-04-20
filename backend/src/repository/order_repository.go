@@ -2,6 +2,7 @@ package repository
 
 import (
 	"flash-pdv/src/model"
+	"fmt"
 
 	"gorm.io/gorm"
 )
@@ -24,9 +25,10 @@ func (r *orderRepository) Create(order *model.Order) error {
 }
 
 func (r *orderRepository) Update(order *model.Order) error {
-	result := r.db.Updates(order)
+	result := r.db.Model(&model.Order{}).Where("id = ?", order.ID).Updates(order)
 
 	if result.Error != nil {
+		fmt.Printf("error %s", result.Error)
 		return result.Error
 	}
 

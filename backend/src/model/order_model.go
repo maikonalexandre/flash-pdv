@@ -3,6 +3,8 @@ package model
 import (
 	"errors"
 	"time"
+
+	"github.com/google/uuid"
 )
 
 type Order struct {
@@ -10,8 +12,8 @@ type Order struct {
 	Number      uint `gorm:"autoIncrement;uniqueIndex"`
 	TableNumber *uint
 
-	OperatorID string   `gorm:"not null"`
-	Operator   Operator `gorm:"constraint:OnUpdate:CASCADE,OnDelete:RESTRICT;"`
+	OperatorID *uuid.UUID `gorm:"not null"`
+	Operator   Operator   `gorm:"constraint:OnUpdate:CASCADE,OnDelete:RESTRICT;"`
 
 	Status   string `gorm:"type:text;default:'ABERTO';check:status IN ('ABERTO','CONFIRMADO','EM_PREPARO','PRONTO','SAIU_ENTREGA','FINALIZADO','CANCELADO')"`
 	Origin   string `gorm:"type:text;default:'INTERNO';check:origin IN ('INTERNO')"`

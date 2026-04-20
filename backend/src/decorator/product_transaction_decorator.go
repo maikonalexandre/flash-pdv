@@ -20,7 +20,7 @@ func NewProductTransactionDecorator(next service.ProductService, uow repository.
 
 func (d *productTransactionDecorator) Create(input dto.CreateProductInput) error {
 	return d.uow.Do(func(txUow repository.UnitOfWork) error {
-		transactionalService := service.NewProductService(txUow.ProductRepository(), txUow.ModifiersGroupRepository(), txUow.OptionRepository())
+		transactionalService := service.NewProductService(txUow.ProductRepository(), txUow.ModifiersGroupRepository(), txUow.OptionRepository(), txUow.CategoryRepository())
 		return transactionalService.Create(input)
 	})
 }

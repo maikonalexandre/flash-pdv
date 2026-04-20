@@ -4,16 +4,18 @@ import (
 	"flash-pdv/src/dto"
 	"flash-pdv/src/model"
 	"flash-pdv/src/repository"
+
+	"github.com/google/uuid"
 )
 
 type OrderService interface {
-	Create(operatorId string, input dto.CreateOrderInput) error
-	Approve(id string) error
-	Working(id string) error
-	Ready(id string) error
-	OutForDelivery(id string) error
-	Completed(id string) error
-	Canceled(id string) error
+	Create(operatorId uuid.UUID, input dto.CreateOrderInput) error
+	Approve(id uuid.UUID) error
+	Working(id uuid.UUID) error
+	Ready(id uuid.UUID) error
+	OutForDelivery(id uuid.UUID) error
+	Completed(id uuid.UUID) error
+	Canceled(id uuid.UUID) error
 }
 
 type orderService struct {
@@ -24,7 +26,7 @@ func NewOrderService(repo repository.OrderRepository) OrderService {
 	return &orderService{repo: repo}
 }
 
-func (s *orderService) Create(operatorId string, input dto.CreateOrderInput) error {
+func (s *orderService) Create(operatorId uuid.UUID, input dto.CreateOrderInput) error {
 	// if input.Type == "DELIVERY" {
 	// 	if input.DeliveryAddressStreet == "" {
 	// 	}
@@ -70,7 +72,7 @@ func (s *orderService) Create(operatorId string, input dto.CreateOrderInput) err
 		ClientPhone: input.ClientPhone,
 
 		TableNumber: input.TableNumber,
-		OperatorID:  operatorId,
+		OperatorID:  &operatorId,
 
 		DeliveryAddressStreet:     input.DeliveryAddressStreet,
 		DeliveryAddressNumber:     input.DeliveryAddressNumber,
@@ -93,7 +95,7 @@ func (s *orderService) Create(operatorId string, input dto.CreateOrderInput) err
 	return s.repo.Create(order)
 }
 
-func (s *orderService) Approve(id string) error {
+func (s *orderService) Approve(id uuid.UUID) error {
 	order := &model.Order{
 		Base:   model.Base{ID: id},
 		Status: "CONFIRMADO",
@@ -102,7 +104,7 @@ func (s *orderService) Approve(id string) error {
 	return s.repo.Update(order)
 }
 
-func (s *orderService) Working(id string) error {
+func (s *orderService) Working(id uuid.UUID) error {
 	order := &model.Order{
 		Base:   model.Base{ID: id},
 		Status: "EM_PREPARO",
@@ -111,7 +113,7 @@ func (s *orderService) Working(id string) error {
 	return s.repo.Update(order)
 }
 
-func (s *orderService) Ready(id string) error {
+func (s *orderService) Ready(id uuid.UUID) error {
 	order := &model.Order{
 		Base:   model.Base{ID: id},
 		Status: "PRONTO",
@@ -120,7 +122,7 @@ func (s *orderService) Ready(id string) error {
 	return s.repo.Update(order)
 }
 
-func (s *orderService) OutForDelivery(id string) error {
+func (s *orderService) OutForDelivery(id uuid.UUID) error {
 	order := &model.Order{
 		Base:   model.Base{ID: id},
 		Status: "SAIU_ENTREGA",
@@ -129,7 +131,7 @@ func (s *orderService) OutForDelivery(id string) error {
 	return s.repo.Update(order)
 }
 
-func (s *orderService) Completed(id string) error {
+func (s *orderService) Completed(id uuid.UUID) error {
 	order := &model.Order{
 		Base:   model.Base{ID: id},
 		Status: "FINALIZADO",
@@ -138,7 +140,7 @@ func (s *orderService) Completed(id string) error {
 	return s.repo.Update(order)
 }
 
-func (s *orderService) Canceled(id string) error {
+func (s *orderService) Canceled(id uuid.UUID) error {
 	order := &model.Order{
 		Base:   model.Base{ID: id},
 		Status: "CANCELADO",
