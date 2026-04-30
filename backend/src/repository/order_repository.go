@@ -10,6 +10,7 @@ import (
 type OrderRepository interface {
 	Create(order *model.Order) error
 	Update(order *model.Order) error
+	List(filters model.OrderFilters) ([]model.Order, error)
 }
 
 type orderRepository struct {
@@ -37,4 +38,27 @@ func (r *orderRepository) Update(order *model.Order) error {
 	}
 
 	return nil
+}
+
+func (r *orderRepository) List(filters model.OrderFilters) ([]model.Order, error) {
+	var orders []model.Order
+	query := r.db.Model(&model.Order{})
+
+	if filters.TableNumber != 0 {
+		query = query.Where("table_number = ?", filters.TableNumber)
+	}
+
+	if filters.Status != "" && filters.Status != "0" {
+		query = query.Where("status = ?", filters.Status)
+	}
+
+	if filters.Type != "" {
+		query = query.Where("type = ?", filters.Type)
+	}
+
+	if err := query.Debug().Find(&orders).Error; err != nil {
+		return nil, err
+	}
+
+	return orders, nil
 }

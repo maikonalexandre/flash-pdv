@@ -46,23 +46,21 @@ func TestProduct_E2E(t *testing.T) {
 			Description: "Molho, Tomate, Frango, Calabresa e Batata palha",
 			Price:       900,
 			CategoryIDs: []uuid.UUID{category.ID},
-			Modifiers: []*dto.CreateModifiersGroupInput{
-				&dto.CreateModifiersGroupInput{
-					Name:          "Acompanhamentos",
-					Type:          "MULTIPLO",
-					MinSelections: 1,
-					MaxSelections: 3,
-					Options: []*dto.Options{
-						&dto.Options{
-							Name:  "Borda de queijo catupiri",
-							Price: 200,
-						},
-						&dto.Options{
-							Name:  "Borda de queijo gorgonzola",
-							Price: 200,
-						},
+			Modifiers: []*dto.CreateModifiersGroupInput{{
+				Name:          "Acompanhamentos",
+				Type:          "MULTIPLO",
+				MinSelections: 1,
+				MaxSelections: 3,
+				Options: []*dto.Options{{
+					Name:  "Borda de queijo catupiri",
+					Price: 200,
+				},
+					{
+						Name:  "Borda de queijo gorgonzola",
+						Price: 200,
 					},
 				},
+			},
 			},
 		}
 
@@ -120,16 +118,16 @@ func TestProduct_E2E(t *testing.T) {
 			Description: "Molho, Tomate, Frango, Calabresa e Batata palha",
 			Price:       900,
 			Modifiers: []*dto.CreateModifiersGroupInput{
-				&dto.CreateModifiersGroupInput{
+				{
 					Type:          "MULTIPLO",
 					MinSelections: 1,
 					MaxSelections: 3,
 					Options: []*dto.Options{
-						&dto.Options{
+						{
 							Name:  "Borda de queijo catupiri",
 							Price: 200,
 						},
-						&dto.Options{
+						{
 							Name:  "Borda de queijo gorgonzola",
 							Price: 200,
 						},
@@ -148,16 +146,16 @@ func TestProduct_E2E(t *testing.T) {
 			Description: "Molho, Tomate, Frango, Calabresa e Batata palha",
 			Price:       900,
 			Modifiers: []*dto.CreateModifiersGroupInput{
-				&dto.CreateModifiersGroupInput{
+				{
 					Name:          "Acompanhamentos",
 					MinSelections: 1,
 					MaxSelections: 3,
 					Options: []*dto.Options{
-						&dto.Options{
+						{
 							Name:  "Borda de queijo catupiri",
 							Price: 200,
 						},
-						&dto.Options{
+						{
 							Name:  "Borda de queijo gorgonzola",
 							Price: 200,
 						},
@@ -176,7 +174,7 @@ func TestProduct_E2E(t *testing.T) {
 			Description: "Molho, Tomate, Frango, Calabresa e Batata palha",
 			Price:       900,
 			Modifiers: []*dto.CreateModifiersGroupInput{
-				&dto.CreateModifiersGroupInput{
+				{
 					Name:          "Acompanhamentos",
 					MinSelections: 1,
 					MaxSelections: 3,
@@ -194,15 +192,15 @@ func TestProduct_E2E(t *testing.T) {
 			Description: "Molho, Tomate, Frango, Calabresa e Batata palha",
 			Price:       900,
 			Modifiers: []*dto.CreateModifiersGroupInput{
-				&dto.CreateModifiersGroupInput{
+				{
 					Name:          "Acompanhamentos",
 					MinSelections: 1,
 					MaxSelections: 3,
 					Options: []*dto.Options{
-						&dto.Options{
+						{
 							Name: "Borda de queijo catupiri",
 						},
-						&dto.Options{
+						{
 							Name:  "Borda de queijo gorgonzola",
 							Price: 200,
 						},

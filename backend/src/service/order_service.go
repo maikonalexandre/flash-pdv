@@ -16,6 +16,7 @@ type OrderService interface {
 	OutForDelivery(id uuid.UUID) error
 	Completed(id uuid.UUID) error
 	Canceled(id uuid.UUID) error
+	List(filters model.OrderFilters) ([]dto.OrderOutput, error)
 }
 
 type orderService struct {
@@ -147,4 +148,53 @@ func (s *orderService) Canceled(id uuid.UUID) error {
 	}
 
 	return s.repo.Update(order)
+}
+
+func (s *orderService) List(filters model.OrderFilters) ([]dto.OrderOutput, error) {
+	orders, err := s.repo.List(filters)
+	if err != nil {
+		return nil, err
+	}
+
+	output := make([]dto.OrderOutput, len(orders))
+
+	for i, o := range orders {
+		output[i] = dto.OrderOutput{
+			ID:       o.ID,
+			Number:   o.Number,
+			Status:   o.Status,
+			Type:     o.Type,
+			Priority: o.Priority,
+
+			ClientCPF:   o.ClientCPF,
+			ClientName:  o.ClientName,
+			ClientPhone: o.ClientPhone,
+
+			DeliveryAddressStreet:     o.DeliveryAddressStreet,
+			DeliveryAddressNumber:     o.DeliveryAddressNumber,
+			DeliveryAddressDistrict:   o.DeliveryAddressDistrict,
+			DeliveryAddressCity:       o.DeliveryAddressCity,
+			DeliveryAddressState:      o.DeliveryAddressState,
+			DeliveryAddressPostalCode: o.DeliveryAddressPostalCode,
+			DeliveryAddressReference:  o.DeliveryAddressReference,
+
+			Products:    o.Products,
+			Subtotal:    o.Subtotal,
+			Discount:    o.Discount,
+			DeliveryTax: o.DeliveryTax,
+			ServiceTax:  o.ServiceTax,
+			TotalPrice:  o.TotalPrice,
+
+			CreatedAt: o.CreatedAt,
+			UpdatedAt: o.UpdatedAt,
+
+			Origin: o.Origin,
+		}
+
+		if o.TableNumber != nil {
+			output[i].TableNumber = *o.TableNumber
+		}
+	}
+
+	return output, nil
 }

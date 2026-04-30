@@ -39,10 +39,6 @@ func main() {
 
 	uow := repository.NewUnitOfWork(db)
 
-	tableRepository := repository.NewTableRepository(db)
-	tableService := service.NewTableService(tableRepository)
-	tableHandler := handler.NewTableHandler(tableService)
-
 	operatorRepository := repository.NewOperatorRepository(db)
 	operatorService := service.NewOperatorService(operatorRepository)
 	operatorHandler := handler.NewOperatorHandler(operatorService)
@@ -53,6 +49,10 @@ func main() {
 	orderRepository := repository.NewOrderRepository(db)
 	orderService := service.NewOrderService(orderRepository)
 	orderHandler := handler.NewOrderHandler(orderService)
+
+	tableRepository := repository.NewTableRepository(db)
+	tableService := service.NewTableService(tableRepository)
+	tableHandler := handler.NewTableHandler(tableService, orderService)
 
 	modifiersGroupRepository := repository.NewModifiersGroupRepository(db)
 	optionRepository := repository.NewOptionRepository(db)
@@ -85,6 +85,7 @@ func main() {
 			})
 
 			r.Get("/table", tableHandler.FindAll)
+			r.Get("/table/{number}/order/active", tableHandler.FindActiveOrder)
 
 			r.Get("/categories", categoryHandler.FindAll)
 

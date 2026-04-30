@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"errors"
 	"net/http"
+	"strconv"
 
 	"flash-pdv/src/dto"
 	"flash-pdv/src/model"
@@ -14,14 +15,16 @@ import (
 )
 
 type TableHandler struct {
-	service   service.TableService
-	validator *validator.Validate
+	service      service.TableService
+	orderService service.OrderService
+	validator    *validator.Validate
 }
 
-func NewTableHandler(s service.TableService) *TableHandler {
+func NewTableHandler(s service.TableService, orderService service.OrderService) *TableHandler {
 	return &TableHandler{
-		service:   s,
-		validator: validator.New(),
+		service:      s,
+		orderService: orderService,
+		validator:    validator.New(),
 	}
 }
 
@@ -87,5 +90,32 @@ func (h *TableHandler) FindAll(w http.ResponseWriter, r *http.Request) {
 		Success: true,
 		Message: "ok",
 		Data:    data,
+	})
+}
+
+func (h *TableHandler) FindActiveOrder(w http.ResponseWriter, r *http.Request) {
+	rawNumber := chi.URLParam(r, "number")
+
+	number, err := strconv.ParseUint(rawNumber, 10, 64)
+	if err != nil {
+		respondWithError(w, http.StatusBadRequest, "invalid table's number", nil)
+		return
+	}
+
+	data, err := h.orderService.List(model.OrderFilters{TableNumber: uint(number), Status: "ABERTO"})
+	if err != nil {
+		respondWithError(w, http.StatusInternalServerError, err.Error(), nil)
+		return
+	}
+
+	if len(data) == 0 {
+		respondWithError(w, http.StatusNotFound, "no active order found for this table", nil)
+		return
+	}
+
+	respondWithJSON(w, http.StatusOK, APIResponse{
+		Success: true,
+		Message: "ok",
+		Data:    data[0],
 	})
 }

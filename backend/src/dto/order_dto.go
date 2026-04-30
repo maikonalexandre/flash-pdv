@@ -97,5 +97,5 @@ type OrderOutput struct {
 	CreatedAt time.Time `json:"created_at"`
 	UpdatedAt time.Time `json:"updated_at"`
 
-	Products []*OrderProductInput `json:"products,omitempty"`
+	Products any `json:"products,omitempty"`
 }

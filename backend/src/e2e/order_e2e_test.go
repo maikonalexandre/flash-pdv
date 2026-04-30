@@ -39,6 +39,8 @@ func TestOrder_E2E(t *testing.T) {
 	r.Patch("/api/order/{id}/ready", orderHandler.Ready)
 	r.Patch("/api/order/{id}/working", orderHandler.Working)
 
+	// r.Get("/api/order", orderHandler.List)
+
 	operator := &model.Operator{
 		Name:  "order_1",
 		Login: "order1",
@@ -52,24 +54,21 @@ func TestOrder_E2E(t *testing.T) {
 		input := dto.CreateOrderInput{
 			Type:     "BALCAO",
 			Priority: "NORMAL",
-			Products: []*dto.OrderProductInput{
-				&dto.OrderProductInput{
-					Name:        "Pizza a moda",
-					Description: "Mussarela, batata palha, frango catupiri, oregano e frango",
-					Price:       3700,
-					Categories:  []string{"ALIMENTOS"},
-					Modifiers: []*dto.OrderProductModifiers{
-						&dto.OrderProductModifiers{
-							Name: "Bordas",
-							Options: []*dto.OrderModifiersOptions{
-								&dto.OrderModifiersOptions{
-									Name:  "Cheddar",
-									Price: 400,
-								},
-							},
-						},
+			Products: []*dto.OrderProductInput{{
+				Name:        "Pizza a moda",
+				Description: "Mussarela, batata palha, frango catupiri, oregano e frango",
+				Price:       3700,
+				Categories:  []string{"ALIMENTOS"},
+				Modifiers: []*dto.OrderProductModifiers{{
+					Name: "Bordas",
+					Options: []*dto.OrderModifiersOptions{{
+						Name:  "Cheddar",
+						Price: 400,
+					},
 					},
 				},
+				},
+			},
 			},
 		}
 
@@ -89,6 +88,37 @@ func TestOrder_E2E(t *testing.T) {
 		db.Model(&model.Order{}).Where("operator_id = ?", operator.ID).Count(&count)
 		assert.Equal(t, int64(1), count)
 	})
+
+	// t.Run("should return an array of orders", func(t *testing.T) {
+	// 	seedOrder(t, db, operator.ID)
+	// 	res := executeRequest(r, http.MethodGet, "/api/order", nil)
+	// 	assert.Equal(t, http.StatusOK, res.Code)
+	// })
+
+	// t.Run("should return an array with one order", func(t *testing.T) {
+	// 	tableNumber := uint(10)
+
+	// 	order := &model.Order{
+	// 		Type:        "BALCAO",
+	// 		Priority:    "NORMAL",
+	// 		Status:      "ABERTO",
+	// 		TableNumber: &tableNumber,
+	// 		OperatorID:  &operator.ID,
+	// 	}
+
+	// 	if err := db.Create(order).Error; err != nil {
+	// 		t.Fatalf("❌ error: %v", err)
+	// 	}
+
+	// 	url := fmt.Sprintf("/api/order?table_number=%d", tableNumber)
+	// 	res := executeRequest(r, http.MethodGet, url, nil)
+	// 	assert.Equal(t, http.StatusOK, res.Code)
+
+	// 	var orders []dto.OrderOutput
+	// 	err := json.Unmarshal(res.Body.Bytes(), &orders)
+	// 	assert.NoError(t, err)
+	// 	assert.Len(t, orders, 1)
+	// })
 
 	t.Run("should approve an order successfully", func(t *testing.T) {
 		order := seedOrder(t, db, operator.ID)
