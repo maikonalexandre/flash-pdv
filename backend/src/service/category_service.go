@@ -9,7 +9,7 @@ import (
 type CategoryService interface {
 	Create(input dto.CreateCategoryInput) error
 	Delete(id string) error
-	// FindAll() ([]dto.CategoryOutput, error)
+	FindAll() ([]dto.CategoryOutput, error)
 }
 
 type categoryService struct {
@@ -29,28 +29,28 @@ func (s *categoryService) Create(input dto.CreateCategoryInput) error {
 	return s.repo.Create(category)
 }
 
-// func (s *categoryService) FindAll() ([]dto.CategoryOutput, error) {
-// 	categorys, err := s.repo.FindAll()
+func (s *categoryService) FindAll() ([]dto.CategoryOutput, error) {
+	categories, err := s.repo.FindAll()
 
-// 	if err != nil {
-// 		return nil, err
-// 	}
+	if err != nil {
+		return nil, err
+	}
 
-// 	output := make([]dto.CategoryOutput, len(categorys))
-// 	for i, t := range categorys {
-// 		output[i] = dto.CategoryOutput{
-// 			Base: dto.Base{
-// 				ID:        t.ID,
-// 				CreatedAt: t.CreatedAt,
-// 				UpdatedAt: t.UpdatedAt,
-// 			},
+	output := make([]dto.CategoryOutput, len(categories))
+	for i, t := range categories {
+		output[i] = dto.CategoryOutput{
+			Base: dto.Base{
+				ID:        t.ID,
+				CreatedAt: t.CreatedAt,
+				UpdatedAt: t.UpdatedAt,
+			},
+			Name:        t.Name,
+			Description: t.Description,
+		}
+	}
 
-// 			Number: t.Number,
-// 		}
-// 	}
-
-// 	return output, nil
-// }
+	return output, nil
+}
 
 func (s *categoryService) Delete(id string) error {
 	return s.repo.Delete(id)

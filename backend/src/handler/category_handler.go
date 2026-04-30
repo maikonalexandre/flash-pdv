@@ -75,17 +75,17 @@ func (h *CategoryHandler) Delete(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusNoContent)
 }
 
-// func (h *CategoryHandler) FindAll(w http.ResponseWriter, r *http.Request) {
-// 	data, err := h.service.FindAll()
+func (h *CategoryHandler) FindAll(w http.ResponseWriter, r *http.Request) {
+	data, err := h.service.FindAll()
 
-// 	if err != nil {
-// 		respondWithError(w, http.StatusInternalServerError, err.Error(), nil)
-// 		return
-// 	}
+	if err != nil {
+		respondWithError(w, http.StatusInternalServerError, err.Error(), nil)
+		return
+	}
 
-// 	respondWithJSON(w, http.StatusOK, APIResponse{
-// 		Success: true,
-// 		Message: "ok",
-// 		Data:    data,
-// 	})
-// }
+	respondWithJSON(w, http.StatusOK, APIResponse{
+		Success: true,
+		Message: "ok",
+		Data:    data,
+	})
+}

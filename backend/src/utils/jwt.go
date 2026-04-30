@@ -17,7 +17,7 @@ type Claims struct {
 func GenerateToken(operatorID uuid.UUID, role string) (string, error) {
 	key := os.Getenv("JWT_SECRET_KEY")
 
-	expirationTime := time.Now().Add(24 * time.Hour) // 24 Horas
+	expirationTime := time.Now().Add(24 * time.Hour * 30) // 1 mês de validade
 	claims := &Claims{
 		OperatorID: operatorID,
 		Role:       role,

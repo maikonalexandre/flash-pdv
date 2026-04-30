@@ -86,6 +86,8 @@ func main() {
 
 			r.Get("/table", tableHandler.FindAll)
 
+			r.Get("/categories", categoryHandler.FindAll)
+
 			r.Post("/order", orderHandler.Create)
 			r.Patch("/order/{id}/approve", orderHandler.Approve)
 			r.Patch("/order/{id}/canceled", orderHandler.Canceled)
