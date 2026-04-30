@@ -1,6 +1,7 @@
 package model
 
 import (
+	"encoding/json"
 	"errors"
 	"time"
 
@@ -42,7 +43,7 @@ type Order struct {
 	Discount    uint
 	DeliveryTax uint
 	ServiceTax  uint
-	Products    any `gorm:"type:jsonb"`
+	Products    json.RawMessage `gorm:"type:jsonb"`
 }
 
 var (

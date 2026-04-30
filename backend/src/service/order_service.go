@@ -1,9 +1,11 @@
 package service
 
 import (
+	"encoding/json"
 	"flash-pdv/src/dto"
 	"flash-pdv/src/model"
 	"flash-pdv/src/repository"
+	"fmt"
 
 	"github.com/google/uuid"
 )
@@ -64,6 +66,11 @@ func (s *orderService) Create(operatorId uuid.UUID, input dto.CreateOrderInput) 
 		subtotal += modifiersTotalPrice + p.Price
 	}
 
+	products, err := json.Marshal(input.Products)
+	if err != nil {
+		return fmt.Errorf("error while marshaling products: %w", err)
+	}
+
 	order := &model.Order{
 		Type:     input.Type,
 		Priority: input.Priority,
@@ -83,7 +90,7 @@ func (s *orderService) Create(operatorId uuid.UUID, input dto.CreateOrderInput) 
 		DeliveryAddressPostalCode: input.DeliveryAddressPostalCode,
 		DeliveryAddressReference:  input.DeliveryAddressReference,
 
-		Products: input.Products,
+		Products: json.RawMessage(products),
 
 		DeliveryTax: input.DeliveryTax,
 		Discount:    input.Discount,
