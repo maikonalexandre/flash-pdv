@@ -68,3 +68,23 @@ func (h *ProductHandler) Delete(w http.ResponseWriter, r *http.Request) {
 
 	w.WriteHeader(http.StatusNoContent)
 }
+
+func (h *ProductHandler) List(w http.ResponseWriter, r *http.Request) {
+	query := r.URL.Query()
+
+	products, err := h.service.List(model.ProductFilters{
+		Name:       query.Get("name"),
+		CategoryID: query.Get("category_id"),
+	})
+
+	if err != nil {
+		respondWithError(w, http.StatusInternalServerError, err.Error(), nil)
+		return
+	}
+
+	respondWithJSON(w, http.StatusOK, APIResponse{
+		Success: true,
+		Data:    products,
+		Message: "ok",
+	})
+}

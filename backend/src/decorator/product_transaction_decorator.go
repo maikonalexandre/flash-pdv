@@ -2,6 +2,7 @@ package decorator
 
 import (
 	"flash-pdv/src/dto"
+	"flash-pdv/src/model"
 	"flash-pdv/src/repository"
 	"flash-pdv/src/service"
 )
@@ -27,4 +28,8 @@ func (d *productTransactionDecorator) Create(input dto.CreateProductInput) error
 
 func (d *productTransactionDecorator) Delete(id string) error {
 	return d.next.Delete(id)
+}
+
+func (d *productTransactionDecorator) List(filters model.ProductFilters) ([]dto.ProductOutput, error) {
+	return d.next.List(filters)
 }

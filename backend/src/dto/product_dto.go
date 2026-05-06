@@ -10,3 +10,12 @@ type CreateProductInput struct {
 
 	Modifiers []*CreateModifiersGroupInput `json:"modifiers" validate:"dive"`
 }
+
+type ProductOutput struct {
+	Base
+	Name        string `json:"name"`
+	Description string `json:"description"`
+	Price       uint   `json:"price"`
+
+	Modifiers any `json:"modifiers"`
+}

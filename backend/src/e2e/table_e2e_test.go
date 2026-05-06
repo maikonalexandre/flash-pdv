@@ -22,14 +22,13 @@ func TestTable_E2E(t *testing.T) {
 	repo := repository.NewTableRepository(db)
 	svc := service.NewTableService(repo)
 
-	orderService := service.NewOrderService(repository.NewOrderRepository(db))
-	tableHandler := handler.NewTableHandler(svc, orderService)
+	tableHandler := handler.NewTableHandler(svc)
 
 	r := chi.NewRouter()
 	r.Post("/api/table", tableHandler.Create)
 	r.Delete("/api/table/{id}", tableHandler.Delete)
 	r.Get("/api/table", tableHandler.FindAll)
-	r.Get("/api/table/{number}/order/active", tableHandler.FindActiveOrder)
+	r.Get("/api/table/{number}", tableHandler.GetTableByNumber)
 
 	t.Run("should create a table successfully", func(t *testing.T) {
 		input := dto.CreateTableInput{
@@ -120,40 +119,18 @@ func TestTable_E2E(t *testing.T) {
 		assert.NotNil(t, response.Data)
 	})
 
-	t.Run("should return a active order with table's number", func(t *testing.T) {
-		input := &model.Operator{
-			Name:  "name_table_1",
-			Login: "login_table1",
-			Pin:   "0000",
-			Role:  "ADMIN",
-		}
+	t.Run("should return a table successfully", func(t *testing.T) {
+		input := &model.Table{Number: 10}
+		db.Create(input)
 
-		if result := db.Debug().Create(input); result.Error != nil {
-			t.Fatalf("failed to create operator: %v", result.Error)
-		}
-
-		tableNumber := uint(125)
-
-		order := &model.Order{
-			TableNumber: &tableNumber,
-			Type:        "MESA",
-			Priority:    "NORMAL",
-			Status:      "ABERTO",
-			OperatorID:  &input.ID,
-		}
-
-		if result := db.Debug().Create(order); result.Error != nil {
-			t.Fatalf("failed to create order: %v", result.Error)
-		}
-
-		url := fmt.Sprintf("/api/table/%d/order/active", tableNumber)
-
+		url := fmt.Sprintf("/api/table/%d", input.Number)
 		res := executeRequest(r, http.MethodGet, url, nil)
+
 		assert.Equal(t, http.StatusOK, res.Code)
 
 		var response struct {
 			Success bool            `json:"success"`
-			Data    dto.OrderOutput `json:"data"`
+			Data    dto.TableOutput `json:"data"`
 			Message string          `json:"message"`
 		}
 
@@ -161,7 +138,16 @@ func TestTable_E2E(t *testing.T) {
 
 		assert.NoError(t, err)
 		assert.True(t, response.Success)
-		assert.Equal(t, response.Data.TableNumber, tableNumber)
-		assert.Equal(t, response.Data.ID, order.ID)
+		assert.NotNil(t, response.Data)
+	})
+
+	t.Run("should fail returning a non-existing table", func(t *testing.T) {
+		input := &model.Table{Number: 10}
+		db.Create(input)
+
+		url := fmt.Sprintf("/api/table/%d", 50)
+		res := executeRequest(r, http.MethodGet, url, nil)
+
+		assert.Equal(t, http.StatusNotFound, res.Code)
 	})
 }

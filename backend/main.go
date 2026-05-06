@@ -52,7 +52,7 @@ func main() {
 
 	tableRepository := repository.NewTableRepository(db)
 	tableService := service.NewTableService(tableRepository)
-	tableHandler := handler.NewTableHandler(tableService, orderService)
+	tableHandler := handler.NewTableHandler(tableService)
 
 	modifiersGroupRepository := repository.NewModifiersGroupRepository(db)
 	optionRepository := repository.NewOptionRepository(db)
@@ -85,11 +85,12 @@ func main() {
 			})
 
 			r.Get("/table", tableHandler.FindAll)
-			r.Get("/table/{number}/order/active", tableHandler.FindActiveOrder)
+			r.Get("/table/{number}", tableHandler.GetTableByNumber)
 
 			r.Get("/categories", categoryHandler.FindAll)
 
 			r.Post("/order", orderHandler.Create)
+			r.Get("/order/list", orderHandler.List)
 			r.Patch("/order/{id}/approve", orderHandler.Approve)
 			r.Patch("/order/{id}/canceled", orderHandler.Canceled)
 			r.Patch("/order/{id}/completed", orderHandler.Completed)
@@ -99,6 +100,7 @@ func main() {
 
 			r.Post("/product", productHandler.Create)
 			r.Delete("/product/{id}", productHandler.Delete)
+			r.Get("/product/list", productHandler.List)
 		})
 	})
 

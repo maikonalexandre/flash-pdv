@@ -11,6 +11,8 @@ type TableRepository interface {
 	Create(table *model.Table) error
 	FindAll() ([]*model.Table, error)
 	Delete(id string) error
+	GetTableById(id string) (model.Table, error)
+	GetTableByNumber(number uint) (model.Table, error)
 }
 
 type tableRepository struct {
@@ -54,4 +56,28 @@ func (r *tableRepository) FindAll() ([]*model.Table, error) {
 	}
 
 	return tables, nil
+}
+
+func (r *tableRepository) GetTableById(id string) (model.Table, error) {
+	var table model.Table
+	if err := r.db.First(&table, "id = ?", id).Error; err != nil {
+		if errors.Is(err, gorm.ErrRecordNotFound) {
+			return model.Table{}, model.ErrTableNotFound
+		}
+		return model.Table{}, err
+	}
+
+	return table, nil
+}
+
+func (r *tableRepository) GetTableByNumber(number uint) (model.Table, error) {
+	var table model.Table
+	if err := r.db.First(&table, "number = ?", number).Error; err != nil {
+		if errors.Is(err, gorm.ErrRecordNotFound) {
+			return model.Table{}, model.ErrTableNotFound
+		}
+		return model.Table{}, err
+	}
+
+	return table, nil
 }

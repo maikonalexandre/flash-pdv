@@ -48,7 +48,7 @@ type CreateOrderInput struct {
 	DeliveryAddressReference  string `json:"delivery_address_reference" validate:"omitempty,max=255"`
 
 	ExternalId string               `json:"external_id" validate:"omitempty,max=100"`
-	Products   []*OrderProductInput `json:"products" validate:"required"`
+	Products   []*OrderProductInput `json:"products" validate:"required_if=Type !MESA"`
 
 	Discount    uint `json:"discount"`
 	DeliveryTax uint `json:"delivery_tax"`

@@ -10,6 +10,7 @@ import (
 type ProductService interface {
 	Create(input dto.CreateProductInput) error
 	Delete(id string) error
+	List(filters model.ProductFilters) ([]dto.ProductOutput, error)
 }
 
 type productService struct {
@@ -89,4 +90,32 @@ func (s *productService) Create(input dto.CreateProductInput) error {
 
 func (s *productService) Delete(id string) error {
 	return s.repo.Delete(id)
+}
+
+func (s *productService) List(filters model.ProductFilters) ([]dto.ProductOutput, error) {
+	output, err := s.repo.List(filters)
+	if err != nil {
+		return []dto.ProductOutput{}, err
+	}
+
+	products := make([]dto.ProductOutput, len(output))
+
+	for i, p := range output {
+		products[i] = dto.ProductOutput{
+			Base: dto.Base{
+				ID:        p.ID,
+				CreatedAt: p.CreatedAt,
+				UpdatedAt: p.UpdatedAt,
+			},
+
+			Name:        p.Name,
+			Description: p.Description,
+			Price:       p.Price,
+
+			Modifiers: p.ModifiersGroups,
+		}
+
+	}
+
+	return products, nil
 }

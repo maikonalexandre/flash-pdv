@@ -8,6 +8,7 @@ import (
 	"flash-pdv/src/service"
 	"flash-pdv/src/utils"
 	"net/http"
+	"strconv"
 
 	"github.com/go-chi/chi/v5"
 	"github.com/go-playground/validator/v10"
@@ -53,38 +54,38 @@ func (h *OrderHandler) Create(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusCreated)
 }
 
-// func (h *OrderHandler) List(w http.ResponseWriter, r *http.Request) {
-// 	query := r.URL.Query()
-// 	rawTableNumber := query.Get("table_number")
+func (h *OrderHandler) List(w http.ResponseWriter, r *http.Request) {
+	query := r.URL.Query()
+	rawTableNumber := query.Get("table_number")
 
-// 	if rawTableNumber == "" {
-// 		rawTableNumber = "0"
-// 	}
+	if rawTableNumber == "" {
+		rawTableNumber = "0"
+	}
 
-// 	tableNumber, err := strconv.ParseUint(rawTableNumber, 10, 64)
+	tableNumber, err := strconv.ParseUint(rawTableNumber, 10, 64)
 
-// 	if err != nil {
-// 		respondWithError(w, http.StatusInternalServerError, err.Error(), nil)
-// 		return
-// 	}
+	if err != nil {
+		respondWithError(w, http.StatusInternalServerError, err.Error(), nil)
+		return
+	}
 
-// 	orders, err := h.service.List(model.OrderFilters{
-// 		TableNumber: uint(tableNumber),
-// 		Status:      query.Get("status"),
-// 		Type:        query.Get("type"),
-// 	})
+	orders, err := h.service.List(model.OrderFilters{
+		TableNumber: uint(tableNumber),
+		Status:      query.Get("status"),
+		Type:        query.Get("type"),
+	})
 
-// 	for _, o := range orders {
-// 		fmt.Printf("Order ID: %s, Status: %s, Table Number: %v\n", o.ID, o.Status, o.TableNumber)
-// 	}
+	if err != nil {
+		respondWithError(w, http.StatusInternalServerError, err.Error(), nil)
+		return
+	}
 
-// 	if err != nil {
-// 		respondWithError(w, http.StatusInternalServerError, err.Error(), nil)
-// 		return
-// 	}
-
-// 	respondWithJSON(w, http.StatusOK, orders)
-// }
+	respondWithJSON(w, http.StatusOK, APIResponse{
+		Success: true,
+		Data:    orders,
+		Message: "ok",
+	})
+}
 
 func (h *OrderHandler) Approve(w http.ResponseWriter, r *http.Request) {
 	v := validator.New()

@@ -11,6 +11,7 @@ type ProductRepository interface {
 	Delete(id string) error
 	// Update(product *model.Product) error
 	// FindAll() ([]*model.Product, error)
+	List(filters model.ProductFilters) ([]model.Product, error)
 }
 
 type productRepository struct {
@@ -51,3 +52,28 @@ func (r *productRepository) Delete(id string) error {
 
 // 	return products, nil
 // }
+
+func (r *productRepository) List(filters model.ProductFilters) ([]model.Product, error) {
+	var products []model.Product
+
+	query := r.db.Model(&model.Product{}).
+		Preload("Categories").
+		Preload("ModifiersGroups")
+
+	if filters.Name != "" {
+		query = query.Where("name ILIKE ?", "%"+filters.Name+"%")
+	}
+
+	if filters.CategoryID != "" {
+		query = query.Where(`
+		id IN (
+			SELECT product_id
+			FROM product_categories
+			WHERE category_id = ?
+		)
+	`, filters.CategoryID)
+	}
+
+	err := query.Find(&products).Error
+	return products, err
+}

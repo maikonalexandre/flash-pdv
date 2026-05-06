@@ -30,28 +30,6 @@ func NewOrderService(repo repository.OrderRepository) OrderService {
 }
 
 func (s *orderService) Create(operatorId uuid.UUID, input dto.CreateOrderInput) error {
-	// if input.Type == "DELIVERY" {
-	// 	if input.DeliveryAddressStreet == "" {
-	// 	}
-	// 	if input.DeliveryAddressNumber == "" {
-	// 	}
-	// 	if input.DeliveryAddressDistrict == "" {
-	// 	}
-	// 	if input.DeliveryAddressCity == "" {
-	// 	}
-	// 	if input.DeliveryAddressState == "" {
-	// 	}
-	// 	if input.DeliveryAddressPostalCode == "" {
-	// 	}
-	// 	if input.DeliveryAddressReference == "" {
-	// 	}
-	// }
-
-	// if input.Type == "MESA" {
-	// 	if input.TableNumber == nil {
-	// 	}
-	// }
-
 	var subtotal uint = 0
 
 	for _, p := range input.Products {
@@ -79,25 +57,31 @@ func (s *orderService) Create(operatorId uuid.UUID, input dto.CreateOrderInput) 
 		ClientName:  input.ClientName,
 		ClientPhone: input.ClientPhone,
 
-		TableNumber: input.TableNumber,
-		OperatorID:  &operatorId,
-
-		DeliveryAddressStreet:     input.DeliveryAddressStreet,
-		DeliveryAddressNumber:     input.DeliveryAddressNumber,
-		DeliveryAddressDistrict:   input.DeliveryAddressDistrict,
-		DeliveryAddressCity:       input.DeliveryAddressCity,
-		DeliveryAddressState:      input.DeliveryAddressState,
-		DeliveryAddressPostalCode: input.DeliveryAddressPostalCode,
-		DeliveryAddressReference:  input.DeliveryAddressReference,
+		OperatorID: &operatorId,
 
 		Products: json.RawMessage(products),
 
-		DeliveryTax: input.DeliveryTax,
-		Discount:    input.Discount,
-		ServiceTax:  input.ServiceTax,
+		Discount:   input.Discount,
+		ServiceTax: input.ServiceTax,
 
 		Subtotal:   subtotal,
 		TotalPrice: subtotal - input.Discount + input.DeliveryTax + input.ServiceTax,
+	}
+
+	if input.Type == "MESA" {
+		order.TableNumber = input.TableNumber
+	}
+
+	if input.Type == "DELIVERY" {
+		order.DeliveryAddressStreet = input.DeliveryAddressStreet
+		order.DeliveryAddressNumber = input.DeliveryAddressNumber
+		order.DeliveryAddressDistrict = input.DeliveryAddressDistrict
+		order.DeliveryAddressCity = input.DeliveryAddressCity
+		order.DeliveryAddressState = input.DeliveryAddressState
+		order.DeliveryAddressPostalCode = input.DeliveryAddressPostalCode
+		order.DeliveryAddressReference = input.DeliveryAddressReference
+
+		order.DeliveryTax = input.DeliveryTax
 	}
 
 	return s.repo.Create(order)

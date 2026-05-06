@@ -10,6 +10,8 @@ type TableService interface {
 	Create(input dto.CreateTableInput) error
 	Delete(id string) error
 	FindAll() ([]dto.TableOutput, error)
+	GetTableById(id string) (dto.TableOutput, error)
+	GetTableByNumber(number uint) (dto.TableOutput, error)
 }
 
 type tableService struct {
@@ -53,4 +55,42 @@ func (s *tableService) FindAll() ([]dto.TableOutput, error) {
 
 func (s *tableService) Delete(id string) error {
 	return s.repo.Delete(id)
+}
+
+func (s *tableService) GetTableById(id string) (dto.TableOutput, error) {
+	table, err := s.repo.GetTableById(id)
+
+	output := dto.TableOutput{
+		Base: dto.Base{
+			ID:        table.ID,
+			CreatedAt: table.CreatedAt,
+			UpdatedAt: table.UpdatedAt,
+		},
+		Number: table.Number,
+	}
+
+	if err != nil {
+		return dto.TableOutput{}, err
+	}
+
+	return output, nil
+}
+
+func (s *tableService) GetTableByNumber(number uint) (dto.TableOutput, error) {
+	table, err := s.repo.GetTableByNumber(number)
+
+	output := dto.TableOutput{
+		Base: dto.Base{
+			ID:        table.ID,
+			CreatedAt: table.CreatedAt,
+			UpdatedAt: table.UpdatedAt,
+		},
+		Number: table.Number,
+	}
+
+	if err != nil {
+		return dto.TableOutput{}, err
+	}
+
+	return output, nil
 }

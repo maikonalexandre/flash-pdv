@@ -14,3 +14,8 @@ type Product struct {
 }
 
 var ErrProductNotFound = errors.New("product not found")
+
+type ProductFilters struct {
+	Name       string
+	CategoryID string
+}
