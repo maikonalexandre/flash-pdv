@@ -100,3 +100,7 @@ type OrderOutput struct {
 
 	Products any `json:"products,omitempty"`
 }
+
+type AddOrderProduct struct {
+	Products []OrderProductInput `json:"products" validate:"required,dive"`
+}

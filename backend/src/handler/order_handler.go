@@ -247,3 +247,36 @@ func (h *OrderHandler) Canceled(w http.ResponseWriter, r *http.Request) {
 
 	w.WriteHeader(http.StatusOK)
 }
+
+func (h *OrderHandler) AddProducts(w http.ResponseWriter, r *http.Request) {
+	var input dto.AddOrderProduct
+
+	if err := json.NewDecoder(r.Body).Decode(&input); err != nil {
+		respondWithError(w, http.StatusBadRequest, err.Error(), nil)
+		return
+	}
+
+	if err := h.validator.Struct(input); err != nil {
+		respondWithError(w, http.StatusBadRequest, err.Error(), nil)
+		return
+	}
+
+	v := validator.New()
+	if err := v.Var(chi.URLParam(r, "id"), "required,uuid"); err != nil {
+		respondWithError(w, http.StatusBadRequest, err.Error(), nil)
+		return
+	}
+
+	id, err := uuid.Parse(chi.URLParam(r, "id"))
+	if err != nil {
+		respondWithError(w, http.StatusBadRequest, err.Error(), nil)
+		return
+	}
+
+	if err := h.service.AddProduct(id, input.Products); err != nil {
+		respondWithError(w, http.StatusInternalServerError, err.Error(), nil)
+		return
+	}
+
+	w.WriteHeader(http.StatusCreated)
+}

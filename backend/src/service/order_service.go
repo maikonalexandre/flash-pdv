@@ -19,6 +19,7 @@ type OrderService interface {
 	Completed(id uuid.UUID) error
 	Canceled(id uuid.UUID) error
 	List(filters model.OrderFilters) ([]dto.OrderOutput, error)
+	AddProduct(id uuid.UUID, input []dto.OrderProductInput) error
 }
 
 type orderService struct {
@@ -190,10 +191,47 @@ func (s *orderService) List(filters model.OrderFilters) ([]dto.OrderOutput, erro
 	return output, nil
 }
 
-func (s *orderService) AddProduct(id string) {
-	// order, _ := s.repo.GetOrderById(id)
+func (s *orderService) AddProduct(id uuid.UUID, input []dto.OrderProductInput) error {
+	order, _ := s.repo.GetOrderById(id)
+	var currentProducts []dto.OrderProductInput
 
-	// products := order.Products
+	if order.Products != nil {
+		json.Unmarshal(order.Products, &currentProducts) // Tratar error
+	}
 
-	// fmt.Println(order)
+	var newProducts = make([]dto.OrderProductInput, len(input))
+	var newProductsSubtotal uint = 0
+
+	for i, p := range input {
+		// verificar se o produto existe
+		var modifiersTotalPrice uint
+
+		for _, m := range p.Modifiers {
+			for _, op := range m.Options {
+				modifiersTotalPrice += op.Price
+			}
+		}
+
+		newProductsSubtotal += modifiersTotalPrice + (p.Price * p.Amount)
+
+		newProducts[i] = dto.OrderProductInput{
+			ID:          p.ID,
+			Name:        p.Name,
+			Description: p.Description,
+			Price:       p.Price,
+			Categories:  p.Categories,
+			Amount:      p.Amount,
+			Modifiers:   p.Modifiers,
+		}
+
+	}
+
+	products := append(currentProducts, newProducts...)
+	// total := order.Subtotal + newProductsSubtotal
+
+	subtotal := order.Subtotal + newProductsSubtotal
+	total := subtotal - order.Discount + order.DeliveryTax + order.ServiceTax
+
+	s.repo.AddProduct(order.ID, total, subtotal, products) // tratar erro
+	return nil
 }

@@ -97,6 +97,7 @@ func main() {
 			r.Patch("/order/{id}/delivery", orderHandler.OutForDelivery)
 			r.Patch("/order/{id}/ready", orderHandler.Ready)
 			r.Patch("/order/{id}/working", orderHandler.Working)
+			r.Post("/order/{id}/add/products", orderHandler.AddProducts)
 
 			r.Post("/product", productHandler.Create)
 			r.Delete("/product/{id}", productHandler.Delete)

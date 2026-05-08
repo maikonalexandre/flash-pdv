@@ -1,18 +1,22 @@
 package repository
 
 import (
+	"encoding/json"
 	"errors"
+	"flash-pdv/src/dto"
 	"flash-pdv/src/model"
 	"fmt"
 
+	"github.com/google/uuid"
 	"gorm.io/gorm"
 )
 
 type OrderRepository interface {
 	Create(order *model.Order) error
 	Update(order *model.Order) error
-	GetOrderById(id string) (model.Order, error)
+	GetOrderById(id uuid.UUID) (model.Order, error)
 	List(filters model.OrderFilters) ([]model.Order, error)
+	AddProduct(id uuid.UUID, total uint, subtotal uint, products []dto.OrderProductInput) error
 }
 
 type orderRepository struct {
@@ -65,7 +69,7 @@ func (r *orderRepository) List(filters model.OrderFilters) ([]model.Order, error
 	return orders, nil
 }
 
-func (r *orderRepository) GetOrderById(id string) (model.Order, error) {
+func (r *orderRepository) GetOrderById(id uuid.UUID) (model.Order, error) {
 	var order model.Order
 	if err := r.db.First(&order, "id = ?", id).Error; err != nil {
 		if errors.Is(err, gorm.ErrRecordNotFound) {
@@ -75,4 +79,27 @@ func (r *orderRepository) GetOrderById(id string) (model.Order, error) {
 	}
 
 	return order, nil
+}
+
+func (r *orderRepository) AddProduct(id uuid.UUID, total uint, subtotal uint, products []dto.OrderProductInput) error {
+	productsJSON, err := json.Marshal(products)
+	if err != nil {
+		return err
+	}
+
+	result := r.db.Model(&model.Order{}).Where("id = ?", id).Updates(map[string]any{
+		"products":    productsJSON,
+		"total_price": total,
+		"subtotal":    subtotal,
+	})
+
+	if result.Error != nil {
+		return result.Error
+	}
+
+	if result.RowsAffected == 0 {
+		return model.ErrOrderNotFound
+	}
+
+	return nil
 }
