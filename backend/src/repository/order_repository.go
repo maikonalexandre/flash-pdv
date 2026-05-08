@@ -1,6 +1,7 @@
 package repository
 
 import (
+	"errors"
 	"flash-pdv/src/model"
 	"fmt"
 
@@ -10,6 +11,7 @@ import (
 type OrderRepository interface {
 	Create(order *model.Order) error
 	Update(order *model.Order) error
+	GetOrderById(id string) (model.Order, error)
 	List(filters model.OrderFilters) ([]model.Order, error)
 }
 
@@ -45,7 +47,7 @@ func (r *orderRepository) List(filters model.OrderFilters) ([]model.Order, error
 	query := r.db.Model(&model.Order{})
 
 	if filters.TableNumber != 0 {
-		query = query.Where("table_number = ?", filters.TableNumber)
+		query = query.Where("order_number = ?", filters.TableNumber)
 	}
 
 	if filters.Status != "" && filters.Status != "0" {
@@ -61,4 +63,16 @@ func (r *orderRepository) List(filters model.OrderFilters) ([]model.Order, error
 	}
 
 	return orders, nil
+}
+
+func (r *orderRepository) GetOrderById(id string) (model.Order, error) {
+	var order model.Order
+	if err := r.db.First(&order, "id = ?", id).Error; err != nil {
+		if errors.Is(err, gorm.ErrRecordNotFound) {
+			return model.Order{}, model.ErrOrderNotFound
+		}
+		return model.Order{}, err
+	}
+
+	return order, nil
 }

@@ -189,3 +189,11 @@ func (s *orderService) List(filters model.OrderFilters) ([]dto.OrderOutput, erro
 
 	return output, nil
 }
+
+func (s *orderService) AddProduct(id string) {
+	// order, _ := s.repo.GetOrderById(id)
+
+	// products := order.Products
+
+	// fmt.Println(order)
+}

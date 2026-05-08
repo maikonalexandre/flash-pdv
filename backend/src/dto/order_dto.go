@@ -7,13 +7,13 @@ import (
 )
 
 type OrderModifiersOptions struct {
-	ID    uuid.UUID `json:"id"`
-	Name  string    `json:"name" validate:"required"`
-	Price uint      `json:"price" validate:"required"`
+	ID    *uuid.UUID `json:"id"`
+	Name  string     `json:"name" validate:"required"`
+	Price uint       `json:"price" validate:"required"`
 }
 
 type OrderProductModifiers struct {
-	ID      uuid.UUID                `json:"id"`
+	ID      *uuid.UUID               `json:"id"`
 	Name    string                   `json:"name" validate:"required"`
 	Options []*OrderModifiersOptions `json:"options" validate:"required,dive"`
 }

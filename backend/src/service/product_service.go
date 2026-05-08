@@ -101,6 +101,12 @@ func (s *productService) List(filters model.ProductFilters) ([]dto.ProductOutput
 	products := make([]dto.ProductOutput, len(output))
 
 	for i, p := range output {
+		categories := make([]string, len(p.Categories))
+
+		for j, c := range p.Categories {
+			categories[j] = c.Name
+		}
+
 		products[i] = dto.ProductOutput{
 			Base: dto.Base{
 				ID:        p.ID,
@@ -111,11 +117,11 @@ func (s *productService) List(filters model.ProductFilters) ([]dto.ProductOutput
 			Name:        p.Name,
 			Description: p.Description,
 			Price:       p.Price,
+			Categories:  categories,
 
 			Modifiers: p.ModifiersGroups,
 		}
 
 	}
-
 	return products, nil
 }

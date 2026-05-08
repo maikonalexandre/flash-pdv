@@ -13,9 +13,10 @@ type CreateProductInput struct {
 
 type ProductOutput struct {
 	Base
-	Name        string `json:"name"`
-	Description string `json:"description"`
-	Price       uint   `json:"price"`
+	Name        string   `json:"name"`
+	Description string   `json:"description"`
+	Price       uint     `json:"price"`
+	Categories  []string `json:"categories"`
 
 	Modifiers any `json:"modifiers"`
 }
