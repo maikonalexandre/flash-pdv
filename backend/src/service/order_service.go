@@ -41,7 +41,7 @@ func (s *orderService) Create(operatorId uuid.UUID, input dto.CreateOrderInput) 
 			}
 		}
 
-		subtotal += modifiersTotalPrice + p.Price
+		subtotal += modifiersTotalPrice + (p.Price * p.Amount)
 	}
 
 	products, err := json.Marshal(input.Products)

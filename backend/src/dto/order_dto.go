@@ -23,7 +23,8 @@ type OrderProductInput struct {
 	Name        string    `json:"name" validate:"required"`
 	Description string    `json:"description" validate:"required"`
 	Price       uint      `json:"price" validate:"required"`
-	Categories  []string  `json:"category" validate:"required"`
+	Categories  []string  `json:"categories" validate:"required"`
+	Amount      uint      `json:"amount" validate:"required,min=1"`
 
 	Modifiers []*OrderProductModifiers `json:"modifiers" validate:"dive"`
 }
@@ -48,7 +49,7 @@ type CreateOrderInput struct {
 	DeliveryAddressReference  string `json:"delivery_address_reference" validate:"omitempty,max=255"`
 
 	ExternalId string               `json:"external_id" validate:"omitempty,max=100"`
-	Products   []*OrderProductInput `json:"products" validate:"required_if=Type !MESA"`
+	Products   []*OrderProductInput `json:"products" validate:"dive"`
 
 	Discount    uint `json:"discount"`
 	DeliveryTax uint `json:"delivery_tax"`

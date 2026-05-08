@@ -55,6 +55,7 @@ func TestOrder_E2E(t *testing.T) {
 			Type:     "BALCAO",
 			Priority: "NORMAL",
 			Products: []*dto.OrderProductInput{{
+				Amount:      1,
 				Name:        "Pizza a moda",
 				Description: "Mussarela, batata palha, frango catupiri, oregano e frango",
 				Price:       3700,
