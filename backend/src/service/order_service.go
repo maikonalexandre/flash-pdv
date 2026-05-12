@@ -76,10 +76,8 @@ func calcOrderSubtotal(products []*dto.OrderProductInput) uint {
 	for _, p := range products {
 		var modifiersTotalValue uint = 0
 
-		for _, m := range p.Modifiers {
-			for _, op := range m.Options {
-				modifiersTotalValue += op.Price
-			}
+		for _, op := range p.Options {
+			modifiersTotalValue += op.Price
 		}
 
 		subtotal += modifiersTotalValue + p.Price
@@ -94,33 +92,32 @@ func getOrderItems(products []*dto.OrderProductInput, orderId uuid.UUID) []model
 	for i, p := range products {
 		orderItems[i] = model.OrderItem{
 			OrderID:     &orderId,
-			ProductName: p.Name,
+			Name:        p.Name,
 			ProductID:   p.ID,
 			Amount:      p.Amount,
 			UnitPrice:   p.Price,
 			TotalPrice:  p.Amount * p.Price,
 			Notes:       p.Notes,
+			Description: p.Description,
 		}
 
-		options := getOrderItemsOptions(p.Modifiers, orderItems[i].ID)
+		options := getOrderItemsOptions(p.Options, orderItems[i].ID)
 		orderItems[i].Options = options
 	}
 
 	return orderItems
 }
 
-func getOrderItemsOptions(modifiers []*dto.OrderProductModifiers, orderItemID uuid.UUID) []model.OrderItemOption {
+func getOrderItemsOptions(modifierOptions []*dto.OrderModifiersOptions, orderItemID uuid.UUID) []model.OrderItemOption {
 	options := []model.OrderItemOption{}
 
-	for _, m := range modifiers {
-		for _, op := range m.Options {
-			options = append(options, model.OrderItemOption{
-				OptionID:    op.ID,
-				Name:        op.Name,
-				Price:       op.Price,
-				OrderItemID: orderItemID,
-			})
-		}
+	for _, op := range modifierOptions {
+		options = append(options, model.OrderItemOption{
+			OptionID:    op.ID,
+			Name:        op.Name,
+			Price:       op.Price,
+			OrderItemID: orderItemID,
+		})
 	}
 
 	return options
@@ -203,13 +200,13 @@ func (s *orderService) List(filters model.OrderFilters) ([]dto.OrderOutput, erro
 			}
 
 			items[j] = dto.OrderItemOutput{
-				ID:          item.ID,
-				ProductName: item.ProductName,
-				Quantity:    item.Amount,
-				UnitPrice:   item.UnitPrice,
-				TotalPrice:  item.TotalPrice,
-				Notes:       item.Notes,
-				Options:     options,
+				ID:         item.ID,
+				Name:       item.Name,
+				Quantity:   item.Amount,
+				UnitPrice:  item.UnitPrice,
+				TotalPrice: item.TotalPrice,
+				Notes:      item.Notes,
+				Options:    options,
 			}
 		}
 

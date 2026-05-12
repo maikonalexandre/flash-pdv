@@ -8,26 +8,20 @@ import (
 
 type OrderModifiersOptions struct {
 	ID    *uuid.UUID `json:"id"`
-	Name  string     `json:"name" validate:"required"`
 	Price uint       `json:"price" validate:"required"`
-}
-
-type OrderProductModifiers struct {
-	ID      *uuid.UUID               `json:"id"`
-	Name    string                   `json:"name" validate:"required"`
-	Options []*OrderModifiersOptions `json:"options" validate:"required,dive"`
+	Name  string     `json:"name" validate:"required"`
 }
 
 type OrderProductInput struct {
 	ID   *uuid.UUID `json:"id"`
 	Name string     `json:"name" validate:"required"`
 
-	Price      uint     `json:"price" validate:"required"`
-	Categories []string `json:"categories" validate:"required"`
-	Amount     uint     `json:"amount" validate:"required,min=1"`
-	Notes      string   `json:"notes"`
+	Price       uint `json:"price" validate:"required"`
+	Amount      uint `json:"amount" validate:"required,min=1"`
+	Description string
+	Notes       string `json:"notes"`
 
-	Modifiers []*OrderProductModifiers `json:"modifiers" validate:"dive"`
+	Options []*OrderModifiersOptions `json:"options" validate:"dive"`
 }
 
 type CreateOrderInput struct {
@@ -67,7 +61,7 @@ type OrderItemOptionOutput struct {
 type OrderItemOutput struct {
 	ID uuid.UUID `json:"id"`
 
-	ProductName string `json:"product_name"`
+	Name string `json:"name"`
 
 	Quantity   uint `json:"quantity"`
 	UnitPrice  uint `json:"unit_price"`

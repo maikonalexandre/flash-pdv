@@ -9,7 +9,8 @@ type OrderItem struct {
 	OrderID *uuid.UUID `gorm:"not null"`
 	Order   Order      `gorm:"constraint:OnUpdate:CASCADE,OnDelete:CASCADE;"`
 
-	ProductName string `gorm:"type:text;size(100)"`
+	Name        string `gorm:"type:text;size(100)"`
+	Description string
 
 	ProductID *uuid.UUID
 	Product   *Product `gorm:"constraint:OnUpdate:CASCADE,OnDelete:SET NULL;"`
