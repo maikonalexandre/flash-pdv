@@ -58,7 +58,8 @@ func (r *productRepository) List(filters model.ProductFilters) ([]model.Product,
 
 	query := r.db.Model(&model.Product{}).
 		Preload("Categories").
-		Preload("ModifiersGroups")
+		Preload("ModifiersGroups").
+		Preload("ModifiersGroups.Options")
 
 	if filters.Name != "" {
 		query = query.Where("name ILIKE ?", "%"+filters.Name+"%")

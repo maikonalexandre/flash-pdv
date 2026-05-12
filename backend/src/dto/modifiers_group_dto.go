@@ -12,3 +12,11 @@ type CreateModifiersGroupInput struct {
 	MaxSelections uint       `json:"max_selections"`
 	Options       []*Options `json:"options" validate:"required,dive"`
 }
+
+type ModifiersGroupOutput struct {
+	Name          string     `json:"name"`
+	Type          string     `json:"type"`
+	MinSelections uint       `json:"min_selections"`
+	MaxSelections uint       `json:"max_selections"`
+	Options       []*Options `json:"options"`
+}
