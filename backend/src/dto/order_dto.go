@@ -19,12 +19,13 @@ type OrderProductModifiers struct {
 }
 
 type OrderProductInput struct {
-	ID          uuid.UUID `json:"id"`
-	Name        string    `json:"name" validate:"required"`
-	Description string    `json:"description" validate:"required"`
-	Price       uint      `json:"price" validate:"required"`
-	Categories  []string  `json:"categories" validate:"required"`
-	Amount      uint      `json:"amount" validate:"required,min=1"`
+	ID   *uuid.UUID `json:"id"`
+	Name string     `json:"name" validate:"required"`
+
+	Price      uint     `json:"price" validate:"required"`
+	Categories []string `json:"categories" validate:"required"`
+	Amount     uint     `json:"amount" validate:"required,min=1"`
+	Notes      string   `json:"notes"`
 
 	Modifiers []*OrderProductModifiers `json:"modifiers" validate:"dive"`
 }
@@ -54,6 +55,27 @@ type CreateOrderInput struct {
 	Discount    uint `json:"discount"`
 	DeliveryTax uint `json:"delivery_tax"`
 	ServiceTax  uint `json:"service_tax"`
+}
+
+type OrderItemOptionOutput struct {
+	ID uuid.UUID `json:"id"`
+
+	Name  string `json:"name"`
+	Price uint   `json:"price"`
+}
+
+type OrderItemOutput struct {
+	ID uuid.UUID `json:"id"`
+
+	ProductName string `json:"product_name"`
+
+	Quantity   uint `json:"quantity"`
+	UnitPrice  uint `json:"unit_price"`
+	TotalPrice uint `json:"total_price"`
+
+	Notes string `json:"notes"`
+
+	Options []OrderItemOptionOutput `json:"options,omitempty"`
 }
 
 type OrderOutput struct {
@@ -98,9 +120,9 @@ type OrderOutput struct {
 	CreatedAt time.Time `json:"created_at"`
 	UpdatedAt time.Time `json:"updated_at"`
 
-	Products any `json:"products,omitempty"`
+	Items []OrderItemOutput `json:"items,omitempty"`
 }
 
 type AddOrderProduct struct {
-	Products []OrderProductInput `json:"products" validate:"required,dive"`
+	Products []*OrderProductInput `json:"products" validate:"required,dive"`
 }

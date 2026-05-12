@@ -49,6 +49,8 @@ func ConnectDB() (*gorm.DB, error) {
 		&model.Product{},
 		&model.ModifiersGroup{},
 		&model.Option{},
+		&model.OrderItem{},
+		&model.OrderItemOption{},
 	)
 	if err != nil {
 		return nil, err

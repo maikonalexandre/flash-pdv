@@ -1,7 +1,6 @@
 package model
 
 import (
-	"encoding/json"
 	"errors"
 	"time"
 
@@ -36,14 +35,15 @@ type Order struct {
 	CancelledAt     *time.Time
 	CancelledReason string
 	ExternalId      string
-	// Code            *uint  `gorm:"not null"`
 
 	TotalPrice  uint
 	Subtotal    uint
 	Discount    uint
 	DeliveryTax uint
 	ServiceTax  uint
-	Products    json.RawMessage `gorm:"type:jsonb"`
+
+	// Products json.RawMessage `gorm:"type:jsonb"`
+	Items []OrderItem `gorm:"foreignKey:OrderID"`
 }
 
 var (

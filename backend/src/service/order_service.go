@@ -1,11 +1,9 @@
 package service
 
 import (
-	"encoding/json"
 	"flash-pdv/src/dto"
 	"flash-pdv/src/model"
 	"flash-pdv/src/repository"
-	"fmt"
 
 	"github.com/google/uuid"
 )
@@ -19,7 +17,7 @@ type OrderService interface {
 	Completed(id uuid.UUID) error
 	Canceled(id uuid.UUID) error
 	List(filters model.OrderFilters) ([]dto.OrderOutput, error)
-	AddProduct(id uuid.UUID, input []dto.OrderProductInput) error
+	AddProduct(id uuid.UUID, input []*dto.OrderProductInput) error
 }
 
 type orderService struct {
@@ -31,25 +29,6 @@ func NewOrderService(repo repository.OrderRepository) OrderService {
 }
 
 func (s *orderService) Create(operatorId uuid.UUID, input dto.CreateOrderInput) error {
-	var subtotal uint = 0
-
-	for _, p := range input.Products {
-		var modifiersTotalPrice uint
-
-		for _, m := range p.Modifiers {
-			for _, op := range m.Options {
-				modifiersTotalPrice += op.Price
-			}
-		}
-
-		subtotal += modifiersTotalPrice + (p.Price * p.Amount)
-	}
-
-	products, err := json.Marshal(input.Products)
-	if err != nil {
-		return fmt.Errorf("error while marshaling products: %w", err)
-	}
-
 	order := &model.Order{
 		Type:     input.Type,
 		Priority: input.Priority,
@@ -60,13 +39,8 @@ func (s *orderService) Create(operatorId uuid.UUID, input dto.CreateOrderInput) 
 
 		OperatorID: &operatorId,
 
-		Products: json.RawMessage(products),
-
 		Discount:   input.Discount,
 		ServiceTax: input.ServiceTax,
-
-		Subtotal:   subtotal,
-		TotalPrice: subtotal - input.Discount + input.DeliveryTax + input.ServiceTax,
 	}
 
 	if input.Type == "MESA" {
@@ -85,7 +59,71 @@ func (s *orderService) Create(operatorId uuid.UUID, input dto.CreateOrderInput) 
 		order.DeliveryTax = input.DeliveryTax
 	}
 
+	subtotal := calcOrderSubtotal(input.Products)
+	orderItems := getOrderItems(input.Products, order.ID)
+
+	order.Items = orderItems
+
+	order.Subtotal = subtotal
+	order.TotalPrice = subtotal - order.Discount + order.DeliveryTax + order.ServiceTax
+
 	return s.repo.Create(order)
+}
+
+func calcOrderSubtotal(products []*dto.OrderProductInput) uint {
+	var subtotal uint = 0
+
+	for _, p := range products {
+		var modifiersTotalValue uint = 0
+
+		for _, m := range p.Modifiers {
+			for _, op := range m.Options {
+				modifiersTotalValue += op.Price
+			}
+		}
+
+		subtotal += modifiersTotalValue + p.Price
+	}
+
+	return subtotal
+}
+
+func getOrderItems(products []*dto.OrderProductInput, orderId uuid.UUID) []model.OrderItem {
+	var orderItems = make([]model.OrderItem, len(products))
+
+	for i, p := range products {
+		orderItems[i] = model.OrderItem{
+			OrderID:     &orderId,
+			ProductName: p.Name,
+			ProductID:   p.ID,
+			Amount:      p.Amount,
+			UnitPrice:   p.Price,
+			TotalPrice:  p.Amount * p.Price,
+			Notes:       p.Notes,
+		}
+
+		options := getOrderItemsOptions(p.Modifiers, orderItems[i].ID)
+		orderItems[i].Options = options
+	}
+
+	return orderItems
+}
+
+func getOrderItemsOptions(modifiers []*dto.OrderProductModifiers, orderItemID uuid.UUID) []model.OrderItemOption {
+	options := []model.OrderItemOption{}
+
+	for _, m := range modifiers {
+		for _, op := range m.Options {
+			options = append(options, model.OrderItemOption{
+				OptionID:    op.ID,
+				Name:        op.Name,
+				Price:       op.Price,
+				OrderItemID: orderItemID,
+			})
+		}
+	}
+
+	return options
 }
 
 func (s *orderService) Approve(id uuid.UUID) error {
@@ -151,6 +189,30 @@ func (s *orderService) List(filters model.OrderFilters) ([]dto.OrderOutput, erro
 	output := make([]dto.OrderOutput, len(orders))
 
 	for i, o := range orders {
+		items := make([]dto.OrderItemOutput, len(o.Items))
+
+		for j, item := range o.Items {
+			options := make([]dto.OrderItemOptionOutput, len(item.Options))
+
+			for k, option := range item.Options {
+				options[k] = dto.OrderItemOptionOutput{
+					ID:    option.ID,
+					Name:  option.Name,
+					Price: option.Price,
+				}
+			}
+
+			items[j] = dto.OrderItemOutput{
+				ID:          item.ID,
+				ProductName: item.ProductName,
+				Quantity:    item.Amount,
+				UnitPrice:   item.UnitPrice,
+				TotalPrice:  item.TotalPrice,
+				Notes:       item.Notes,
+				Options:     options,
+			}
+		}
+
 		output[i] = dto.OrderOutput{
 			ID:       o.ID,
 			Number:   o.Number,
@@ -170,7 +232,7 @@ func (s *orderService) List(filters model.OrderFilters) ([]dto.OrderOutput, erro
 			DeliveryAddressPostalCode: o.DeliveryAddressPostalCode,
 			DeliveryAddressReference:  o.DeliveryAddressReference,
 
-			Products:    o.Products,
+			Items:       items,
 			Subtotal:    o.Subtotal,
 			Discount:    o.Discount,
 			DeliveryTax: o.DeliveryTax,
@@ -191,47 +253,18 @@ func (s *orderService) List(filters model.OrderFilters) ([]dto.OrderOutput, erro
 	return output, nil
 }
 
-func (s *orderService) AddProduct(id uuid.UUID, input []dto.OrderProductInput) error {
-	order, _ := s.repo.GetOrderById(id)
-	var currentProducts []dto.OrderProductInput
+func (s *orderService) AddProduct(id uuid.UUID, input []*dto.OrderProductInput) error {
+	order, err := s.repo.GetOrderById(id)
 
-	if order.Products != nil {
-		json.Unmarshal(order.Products, &currentProducts) // Tratar error
+	if err != nil {
+		return err
 	}
 
-	var newProducts = make([]dto.OrderProductInput, len(input))
-	var newProductsSubtotal uint = 0
-
-	for i, p := range input {
-		// verificar se o produto existe
-		var modifiersTotalPrice uint
-
-		for _, m := range p.Modifiers {
-			for _, op := range m.Options {
-				modifiersTotalPrice += op.Price
-			}
-		}
-
-		newProductsSubtotal += modifiersTotalPrice + (p.Price * p.Amount)
-
-		newProducts[i] = dto.OrderProductInput{
-			ID:          p.ID,
-			Name:        p.Name,
-			Description: p.Description,
-			Price:       p.Price,
-			Categories:  p.Categories,
-			Amount:      p.Amount,
-			Modifiers:   p.Modifiers,
-		}
-
-	}
-
-	products := append(currentProducts, newProducts...)
-	// total := order.Subtotal + newProductsSubtotal
+	newProductsSubtotal := calcOrderSubtotal(input)
+	items := getOrderItems(input, order.ID)
 
 	subtotal := order.Subtotal + newProductsSubtotal
 	total := subtotal - order.Discount + order.DeliveryTax + order.ServiceTax
 
-	s.repo.AddProduct(order.ID, total, subtotal, products) // tratar erro
-	return nil
+	return s.repo.AddProduct(order.ID, total, subtotal, items)
 }

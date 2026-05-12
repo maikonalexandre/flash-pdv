@@ -1,9 +1,7 @@
 package repository
 
 import (
-	"encoding/json"
 	"errors"
-	"flash-pdv/src/dto"
 	"flash-pdv/src/model"
 	"fmt"
 
@@ -16,7 +14,7 @@ type OrderRepository interface {
 	Update(order *model.Order) error
 	GetOrderById(id uuid.UUID) (model.Order, error)
 	List(filters model.OrderFilters) ([]model.Order, error)
-	AddProduct(id uuid.UUID, total uint, subtotal uint, products []dto.OrderProductInput) error
+	AddProduct(id uuid.UUID, total uint, subtotal uint, items []model.OrderItem) error
 }
 
 type orderRepository struct {
@@ -48,10 +46,10 @@ func (r *orderRepository) Update(order *model.Order) error {
 
 func (r *orderRepository) List(filters model.OrderFilters) ([]model.Order, error) {
 	var orders []model.Order
-	query := r.db.Model(&model.Order{})
+	query := r.db.Model(&model.Order{}).Preload("Items").Preload("Items.Options")
 
 	if filters.TableNumber != 0 {
-		query = query.Where("order_number = ?", filters.TableNumber)
+		query = query.Where("table_number = ?", filters.TableNumber)
 	}
 
 	if filters.Status != "" && filters.Status != "0" {
@@ -81,25 +79,28 @@ func (r *orderRepository) GetOrderById(id uuid.UUID) (model.Order, error) {
 	return order, nil
 }
 
-func (r *orderRepository) AddProduct(id uuid.UUID, total uint, subtotal uint, products []dto.OrderProductInput) error {
-	productsJSON, err := json.Marshal(products)
-	if err != nil {
-		return err
-	}
+func (r *orderRepository) AddProduct(id uuid.UUID, total uint, subtotal uint, items []model.OrderItem) error {
+	return r.db.Transaction(func(tx *gorm.DB) error {
 
-	result := r.db.Model(&model.Order{}).Where("id = ?", id).Updates(map[string]any{
-		"products":    productsJSON,
-		"total_price": total,
-		"subtotal":    subtotal,
+		if err := tx.Create(&items).Error; err != nil {
+			return err
+		}
+
+		result := tx.Model(&model.Order{}).
+			Where("id = ?", id).
+			Updates(map[string]any{
+				"total_price": total,
+				"subtotal":    subtotal,
+			})
+
+		if result.Error != nil {
+			return result.Error
+		}
+
+		if result.RowsAffected == 0 {
+			return model.ErrOrderNotFound
+		}
+
+		return nil
 	})
-
-	if result.Error != nil {
-		return result.Error
-	}
-
-	if result.RowsAffected == 0 {
-		return model.ErrOrderNotFound
-	}
-
-	return nil
 }

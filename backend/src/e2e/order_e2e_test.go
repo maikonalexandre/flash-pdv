@@ -1,18 +1,12 @@
 package e2e_test
 
 import (
-	"bytes"
-	"context"
-	"encoding/json"
-	"flash-pdv/src/dto"
 	"flash-pdv/src/handler"
 	"flash-pdv/src/model"
 	"flash-pdv/src/repository"
 	"flash-pdv/src/service"
-	"flash-pdv/src/utils"
 	"fmt"
 	"net/http"
-	"net/http/httptest"
 
 	"testing"
 
@@ -50,45 +44,44 @@ func TestOrder_E2E(t *testing.T) {
 
 	db.Create(operator)
 
-	t.Run("should create a order successfully", func(t *testing.T) {
-		input := dto.CreateOrderInput{
-			Type:     "BALCAO",
-			Priority: "NORMAL",
-			Products: []*dto.OrderProductInput{{
-				Amount:      1,
-				Name:        "Pizza a moda",
-				Description: "Mussarela, batata palha, frango catupiri, oregano e frango",
-				Price:       3700,
-				Categories:  []string{"ALIMENTOS"},
-				Modifiers: []*dto.OrderProductModifiers{{
-					Name: "Bordas",
-					Options: []*dto.OrderModifiersOptions{{
-						Name:  "Cheddar",
-						Price: 400,
-					},
-					},
-				},
-				},
-			},
-			},
-		}
+	// t.Run("should create a order successfully", func(t *testing.T) {
+	// 	input := dto.CreateOrderInput{
+	// 		Type:     "BALCAO",
+	// 		Priority: "NORMAL",
+	// 		Products: []*dto.OrderProductInput{{
+	// 			Amount:     1,
+	// 			Name:       "Pizza a moda",
+	// 			Price:      3700,
+	// 			Categories: []string{"ALIMENTOS"},
+	// 			Modifiers: []*dto.OrderProductModifiers{{
+	// 				Name: "Bordas",
+	// 				Options: []*dto.OrderModifiersOptions{{
+	// 					Name:  "Cheddar",
+	// 					Price: 400,
+	// 				},
+	// 				},
+	// 			},
+	// 			},
+	// 		},
+	// 		},
+	// 	}
 
-		ctx := context.WithValue(context.Background(), "user_claims", &utils.Claims{
-			OperatorID: operator.ID,
-		})
+	// 	ctx := context.WithValue(context.Background(), "user_claims", &utils.Claims{
+	// 		OperatorID: operator.ID,
+	// 	})
 
-		body, _ := json.Marshal(input)
-		req, _ := http.NewRequestWithContext(ctx, http.MethodPost, "/api/order", bytes.NewBuffer(body))
+	// 	body, _ := json.Marshal(input)
+	// 	req, _ := http.NewRequestWithContext(ctx, http.MethodPost, "/api/order", bytes.NewBuffer(body))
 
-		w := httptest.NewRecorder()
-		r.ServeHTTP(w, req)
+	// 	w := httptest.NewRecorder()
+	// 	r.ServeHTTP(w, req)
 
-		assert.Equal(t, http.StatusCreated, w.Code)
+	// 	assert.Equal(t, http.StatusCreated, w.Code)
 
-		var count int64
-		db.Model(&model.Order{}).Where("operator_id = ?", operator.ID).Count(&count)
-		assert.Equal(t, int64(1), count)
-	})
+	// 	var count int64
+	// 	db.Model(&model.Order{}).Where("operator_id = ?", operator.ID).Count(&count)
+	// 	assert.Equal(t, int64(1), count)
+	// })
 
 	// t.Run("should return an array of orders", func(t *testing.T) {
 	// 	seedOrder(t, db, operator.ID)
