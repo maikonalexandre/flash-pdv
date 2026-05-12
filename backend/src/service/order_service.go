@@ -202,7 +202,7 @@ func (s *orderService) List(filters model.OrderFilters) ([]dto.OrderOutput, erro
 			items[j] = dto.OrderItemOutput{
 				ID:         item.ID,
 				Name:       item.Name,
-				Quantity:   item.Amount,
+				Amount:     item.Amount,
 				UnitPrice:  item.UnitPrice,
 				TotalPrice: item.TotalPrice,
 				Notes:      item.Notes,
