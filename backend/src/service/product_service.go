@@ -101,19 +101,14 @@ func (s *productService) List(filters model.ProductFilters) ([]dto.ProductOutput
 	products := make([]dto.ProductOutput, len(output))
 
 	for i, p := range output {
-		// categories := make([]string, len(p.Categories))
-
-		// for j, c := range p.Categories {
-		// 	categories[j] = c.Name
-		// }
-
 		modifiersGroup := make([]dto.ModifiersGroupOutput, len(output[i].ModifiersGroups))
 
 		for k, m := range output[i].ModifiersGroups {
-			options := make([]*dto.Options, len(m.Options))
+			options := make([]*dto.OptionsOutput, len(m.Options))
 
 			for l, op := range m.Options {
-				options[l] = &dto.Options{
+				options[l] = &dto.OptionsOutput{
+					ID:    op.ID,
 					Name:  op.Name,
 					Price: op.Price,
 				}
@@ -138,7 +133,6 @@ func (s *productService) List(filters model.ProductFilters) ([]dto.ProductOutput
 			Name:        p.Name,
 			Description: p.Description,
 			Price:       p.Price,
-			// Categories:  categories,
 
 			Modifiers: modifiersGroup,
 		}

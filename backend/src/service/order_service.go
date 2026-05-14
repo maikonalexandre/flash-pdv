@@ -80,7 +80,7 @@ func calcOrderSubtotal(products []*dto.OrderProductInput) uint {
 			modifiersTotalValue += op.Price
 		}
 
-		subtotal += modifiersTotalValue + p.Price
+		subtotal += (modifiersTotalValue * p.Amount) + (p.Price * p.Amount)
 	}
 
 	return subtotal
