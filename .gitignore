@@ -1,3 +1,9 @@
 backend/.env
+frontend/.env
+frontend/build
+frontend/build/bin
+frontend/web/node_modules/
+frontend/web/dist
 tmp
 .vscode
+
