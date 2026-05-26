@@ -27,7 +27,7 @@ export const DashboardLayout = () => {
 									className={cn(
 										'px-3 py-2 border-b-2 text-center cursor-pointer',
 										location.pathname.includes(e.path) &&
-											'bg-zinc-50 border-b-orange-300',
+											'bg-amber-50 border-b-orange-300',
 									)}
 								>
 									{e.title}

@@ -22,10 +22,10 @@ export const Auth = () => {
 	};
 
 	return (
-		<div className="flex flex-1 items-center justify-center">
-			<div className="shadow-lg rounded-lg p-8 flex border-l-4 border-t-4 border-lime-200">
+		<div className="flex flex-1 items-center justify-center bg-neutral-50">
+			<div className="shadow-lg rounded-lg p-8 flex border-l-4 border-t-4 border-lime-200 bg-white">
 				<div className="w-1/2">
-					<span className="font-semibold text-lg">FlashPDV</span>
+					<span className="font-bold text-lg">FlashPDV</span>
 					<span className="text-xs text-zinc-600 block mt-1">
 						Faça o login para ter acesso ao sistema!
 					</span>
