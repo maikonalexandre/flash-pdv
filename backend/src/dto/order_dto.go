@@ -89,7 +89,8 @@ type OrderOutput struct {
 	ClientName  string `json:"client_name,omitempty"`
 	ClientPhone string `json:"client_phone,omitempty"`
 
-	TableNumber uint `json:"table_number,omitempty"`
+	TableNumber   uint `json:"table_number,omitempty"`
+	CommandNumber uint `json:"command_number,omitempty"`
 
 	// Delivery
 	DeliveryAddressStreet     string `json:"delivery_address_street,omitempty"`

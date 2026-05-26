@@ -52,7 +52,8 @@ var (
 )
 
 type OrderFilters struct {
-	TableNumber uint
-	Status      string
-	Type        string
+	TableNumber   uint
+	CommandNumber uint
+	Status        string
+	Type          string
 }

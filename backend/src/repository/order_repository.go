@@ -52,6 +52,10 @@ func (r *orderRepository) List(filters model.OrderFilters) ([]model.Order, error
 		query = query.Where("table_number = ?", filters.TableNumber)
 	}
 
+	if filters.CommandNumber != 0 {
+		query = query.Where("command_number = ?", filters.CommandNumber)
+	}
+
 	if filters.Status != "" && filters.Status != "0" {
 		query = query.Where("status = ?", filters.Status)
 	}

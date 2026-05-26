@@ -57,12 +57,18 @@ func (h *OrderHandler) Create(w http.ResponseWriter, r *http.Request) {
 func (h *OrderHandler) List(w http.ResponseWriter, r *http.Request) {
 	query := r.URL.Query()
 	rawTableNumber := query.Get("table_number")
+	rawCommandNumber := query.Get("command_number")
 
 	if rawTableNumber == "" {
 		rawTableNumber = "0"
 	}
 
+	if rawCommandNumber == "" {
+		rawCommandNumber = "0"
+	}
+
 	tableNumber, err := strconv.ParseUint(rawTableNumber, 10, 64)
+	commandNumber, err := strconv.ParseUint(rawCommandNumber, 10, 64)
 
 	if err != nil {
 		respondWithError(w, http.StatusInternalServerError, err.Error(), nil)
@@ -70,9 +76,10 @@ func (h *OrderHandler) List(w http.ResponseWriter, r *http.Request) {
 	}
 
 	orders, err := h.service.List(model.OrderFilters{
-		TableNumber: uint(tableNumber),
-		Status:      query.Get("status"),
-		Type:        query.Get("type"),
+		TableNumber:   uint(tableNumber),
+		CommandNumber: uint(commandNumber),
+		Status:        query.Get("status"),
+		Type:          query.Get("type"),
 	})
 
 	if err != nil {

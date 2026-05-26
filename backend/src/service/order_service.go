@@ -249,6 +249,10 @@ func (s *orderService) List(filters model.OrderFilters) ([]dto.OrderOutput, erro
 		if o.TableNumber != nil {
 			output[i].TableNumber = *o.TableNumber
 		}
+
+		if o.CommandNumber != nil {
+			output[i].CommandNumber = *o.CommandNumber
+		}
 	}
 
 	return output, nil
