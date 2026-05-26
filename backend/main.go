@@ -77,6 +77,10 @@ func main() {
 	tableService := service.NewTableService(tableRepository)
 	tableHandler := handler.NewTableHandler(tableService)
 
+	commandRepository := repository.NewCommandRepository(db)
+	commandService := service.NewCommandService(commandRepository)
+	commandHandler := handler.NewCommandHandler(commandService)
+
 	modifiersGroupRepository := repository.NewModifiersGroupRepository(db)
 	optionRepository := repository.NewOptionRepository(db)
 
@@ -99,6 +103,9 @@ func main() {
 				r.Post("/table", tableHandler.Create)
 				r.Delete("/table/{id}", tableHandler.Delete)
 
+				r.Post("/command", commandHandler.Create)
+				r.Delete("/command/{id}", commandHandler.Delete)
+
 				r.Post("/category", categoryHandler.Create)
 				r.Delete("/category/{id}", categoryHandler.Delete)
 
@@ -109,6 +116,9 @@ func main() {
 
 			r.Get("/table", tableHandler.FindAll)
 			r.Get("/table/{number}", tableHandler.GetTableByNumber)
+
+			r.Get("/command", commandHandler.FindAll)
+			r.Get("/command/{number}", commandHandler.GetCommandByNumber)
 
 			r.Get("/categories", categoryHandler.FindAll)
 

@@ -9,8 +9,9 @@ import (
 
 type Order struct {
 	Base
-	Number      uint `gorm:"autoIncrement;uniqueIndex"`
-	TableNumber *uint
+	Number        uint `gorm:"autoIncrement;uniqueIndex"`
+	TableNumber   *uint
+	CommandNumber *uint
 
 	OperatorID *uuid.UUID `gorm:"not null"`
 	Operator   Operator   `gorm:"constraint:OnUpdate:CASCADE,OnDelete:RESTRICT;"`

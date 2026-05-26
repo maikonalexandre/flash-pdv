@@ -32,7 +32,8 @@ type CreateOrderInput struct {
 	ClientName  string `json:"client_name" validate:"omitempty,max=100"`
 	ClientPhone string `json:"client_phone" validate:"omitempty,len=11"`
 
-	TableNumber *uint `json:"table_number" validate:"required_if=Type MESA"`
+	TableNumber   *uint `json:"table_number" validate:"required_if=Type MESA"`
+	CommandNumber *uint `json:"command_number" validate:"required_if=Type COMANDA"`
 
 	// Delivery (usar quando Type = DELIVERY)
 	DeliveryAddressStreet     string `json:"delivery_address_street" validate:"max=255,required_if=Type DELIVERY"`

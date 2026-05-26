@@ -47,6 +47,10 @@ func (s *orderService) Create(operatorId uuid.UUID, input dto.CreateOrderInput) 
 		order.TableNumber = input.TableNumber
 	}
 
+	if input.Type == "COMANDA" {
+		order.CommandNumber = input.CommandNumber
+	}
+
 	if input.Type == "DELIVERY" {
 		order.DeliveryAddressStreet = input.DeliveryAddressStreet
 		order.DeliveryAddressNumber = input.DeliveryAddressNumber
