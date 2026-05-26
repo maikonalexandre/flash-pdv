@@ -44,6 +44,7 @@ func ConnectDB() (*gorm.DB, error) {
 	err = db.AutoMigrate(
 		&model.Operator{},
 		&model.Table{},
+		&model.Command{},
 		&model.Order{},
 		&model.Category{},
 		&model.Product{},

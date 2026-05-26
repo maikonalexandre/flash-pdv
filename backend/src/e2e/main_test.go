@@ -51,11 +51,14 @@ func setupTestDB(t *testing.T) (*gorm.DB, func()) {
 	err = db.AutoMigrate(
 		&model.Operator{},
 		&model.Table{},
+		&model.Command{},
 		&model.Order{},
 		&model.Category{},
 		&model.Product{},
 		&model.ModifiersGroup{},
 		&model.Option{},
+		&model.OrderItem{},
+		&model.OrderItemOption{},
 	)
 
 	if err != nil {
