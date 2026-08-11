@@ -2,11 +2,11 @@ import { createHashRouter } from 'react-router-dom';
 import { DashboardLayout } from '@/components/dashboard-layout';
 import { Layout } from '@/components/layout';
 import { Auth } from '@/pages/auth';
-import { Command } from '@/pages/command';
-import { Delivery } from '@/pages/delivery';
 import { Home } from '@/pages/home';
+import { Command } from '@/pages/order/command';
+import { Delivery } from '@/pages/order/delivery';
+import { Table } from '@/pages/order/table';
 import { Setup } from '@/pages/setup';
-import { Table } from '@/pages/table';
 
 const dashboard = [
 	{ path: '/dashboard/table', element: <Table /> },

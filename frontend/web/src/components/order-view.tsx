@@ -1,4 +1,3 @@
-import { CircleX } from 'lucide-react';
 import { memo } from 'react';
 import type { Order } from '@/_types/order';
 import { toDecimalCurrency } from '@/utils/currency';
@@ -55,7 +54,7 @@ export const OrderView = memo(({ order }: { order: Order }) => {
 							<div key={item.id}>
 								<div className="flex px-2 py-1 items-center justify-between text-zinc-600">
 									<div className="w-4/6 flex gap-2 items-center">
-										<CircleX size={16} color="red" />
+										{/* <CircleX size={16} color="red" /> */}
 										<span>{item.name}</span>
 									</div>
 									<span className="w-1/6">{item.amount}x</span>
