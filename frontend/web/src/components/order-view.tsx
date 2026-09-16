@@ -1,8 +1,16 @@
-import { memo } from 'react';
-import type { Order } from '@/_types/order';
+import { memo, useState } from 'react';
+import { AddProductModal } from '@/components/add-product-modal';
 import { toDecimalCurrency } from '@/utils/currency';
+import type { Order } from '@/_types/order';
 
-export const OrderView = memo(({ order }: { order: Order }) => {
+type OrderViewProps = {
+	order: Order;
+	onOrderUpdated: (order: Order) => void;
+};
+
+export const OrderView = memo(({ order, onOrderUpdated }: OrderViewProps) => {
+	const [isAddProductModalOpen, setIsAddProductModalOpen] = useState(false);
+
 	return (
 		<div className="bg-white rounded-lg shadow-lg">
 			<div className="p-4">
@@ -54,7 +62,6 @@ export const OrderView = memo(({ order }: { order: Order }) => {
 							<div key={item.id}>
 								<div className="flex px-2 py-1 items-center justify-between text-zinc-600">
 									<div className="w-4/6 flex gap-2 items-center">
-										{/* <CircleX size={16} color="red" /> */}
 										<span>{item.name}</span>
 									</div>
 									<span className="w-1/6">{item.amount}x</span>
@@ -80,6 +87,7 @@ export const OrderView = memo(({ order }: { order: Order }) => {
 
 				<button
 					type="button"
+					onClick={() => setIsAddProductModalOpen(true)}
 					className="bg-green-400 w-full text-white text-lg font-medium mt-6 px-4 py-2 rounded-lg shadow"
 				>
 					Adicionar item
@@ -91,6 +99,15 @@ export const OrderView = memo(({ order }: { order: Order }) => {
 					Fechar pedido
 				</button>
 			</div>
+
+			<AddProductModal
+				open={isAddProductModalOpen}
+				onOpenChange={setIsAddProductModalOpen}
+				orderId={order.id}
+				// table_number is optional on Order, but always set for Mesa orders (this view's only caller)
+				tableNumber={order.table_number as number}
+				onOrderUpdated={onOrderUpdated}
+			/>
 		</div>
 	);
 });

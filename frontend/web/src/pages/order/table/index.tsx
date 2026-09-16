@@ -119,7 +119,9 @@ export const Table = () => {
 				</div>
 			</div>
 			<div className="w-1/2 p-4">
-				{selectedOrder && <OrderView order={selectedOrder} />}
+				{selectedOrder && (
+					<OrderView order={selectedOrder} onOrderUpdated={setSelectedOrder} />
+				)}
 			</div>
 		</div>
 	);
