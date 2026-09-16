@@ -26,6 +26,7 @@ func TestTable_E2E(t *testing.T) {
 
 	r := chi.NewRouter()
 	r.Post("/api/table", tableHandler.Create)
+	r.Post("/api/table/batch", tableHandler.CreateBatch)
 	r.Delete("/api/table/{id}", tableHandler.Delete)
 	r.Get("/api/table", tableHandler.FindAll)
 	r.Get("/api/table/{number}", tableHandler.GetTableByNumber)
@@ -60,6 +61,42 @@ func TestTable_E2E(t *testing.T) {
 		var count int64
 		db.Model(&model.Table{}).Where("id = ?", input.ID).Count(&count)
 		assert.Equal(t, int64(1), count)
+	})
+
+	t.Run("should create a batch of tables successfully", func(t *testing.T) {
+		input := dto.CreateTablesBatchInput{
+			Numbers: []uint{100, 101, 102},
+		}
+
+		res := executeRequest(r, http.MethodPost, "/api/table/batch", input)
+		assert.Equal(t, http.StatusCreated, res.Code)
+
+		var count int64
+		db.Model(&model.Table{}).Where("number IN ?", input.Numbers).Count(&count)
+		assert.Equal(t, int64(3), count)
+	})
+
+	t.Run("should fail batch creation when numbers is empty", func(t *testing.T) {
+		input := dto.CreateTablesBatchInput{}
+
+		res := executeRequest(r, http.MethodPost, "/api/table/batch", input)
+		assert.Equal(t, http.StatusBadRequest, res.Code)
+	})
+
+	t.Run("should fail the whole batch when a number already exists", func(t *testing.T) {
+		existing := &model.Table{Number: 200}
+		db.Create(existing)
+
+		input := dto.CreateTablesBatchInput{
+			Numbers: []uint{200, 201, 202},
+		}
+
+		res := executeRequest(r, http.MethodPost, "/api/table/batch", input)
+		assert.Equal(t, http.StatusConflict, res.Code)
+
+		var count int64
+		db.Model(&model.Table{}).Where("number IN ?", []uint{201, 202}).Count(&count)
+		assert.Equal(t, int64(0), count)
 	})
 
 	t.Run("should delete a table successfully", func(t *testing.T) {

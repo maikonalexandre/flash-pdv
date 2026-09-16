@@ -9,6 +9,7 @@ import (
 
 type CommandRepository interface {
 	Create(command *model.Command) error
+	CreateBatch(commands []*model.Command) error
 	FindAll() ([]*model.Command, error)
 	Delete(id string) error
 	GetCommandById(id string) (model.Command, error)
@@ -25,6 +26,18 @@ func NewCommandRepository(db *gorm.DB) CommandRepository {
 
 func (r *commandRepository) Create(command *model.Command) error {
 	err := r.db.Create(command).Error
+	if err != nil {
+		if errors.Is(err, gorm.ErrDuplicatedKey) {
+			return model.ErrCommandAlreadyExists
+		}
+
+		return err
+	}
+	return nil
+}
+
+func (r *commandRepository) CreateBatch(commands []*model.Command) error {
+	err := r.db.Create(&commands).Error
 	if err != nil {
 		if errors.Is(err, gorm.ErrDuplicatedKey) {
 			return model.ErrCommandAlreadyExists

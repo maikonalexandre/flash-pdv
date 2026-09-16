@@ -9,6 +9,7 @@ import (
 
 type TableRepository interface {
 	Create(table *model.Table) error
+	CreateBatch(tables []*model.Table) error
 	FindAll() ([]*model.Table, error)
 	Delete(id string) error
 	GetTableById(id string) (model.Table, error)
@@ -25,6 +26,18 @@ func NewTableRepository(db *gorm.DB) TableRepository {
 
 func (r *tableRepository) Create(table *model.Table) error {
 	err := r.db.Create(table).Error
+	if err != nil {
+		if errors.Is(err, gorm.ErrDuplicatedKey) {
+			return model.ErrTableAlreadyExists
+		}
+
+		return err
+	}
+	return nil
+}
+
+func (r *tableRepository) CreateBatch(tables []*model.Table) error {
+	err := r.db.Create(&tables).Error
 	if err != nil {
 		if errors.Is(err, gorm.ErrDuplicatedKey) {
 			return model.ErrTableAlreadyExists

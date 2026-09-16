@@ -8,6 +8,7 @@ import (
 
 type CommandService interface {
 	Create(input dto.CreateCommandInput) error
+	CreateBatch(input dto.CreateCommandsBatchInput) error
 	Delete(id string) error
 	FindAll() ([]dto.CommandOutput, error)
 	GetCommandById(id string) (dto.CommandOutput, error)
@@ -28,6 +29,15 @@ func (s *commandService) Create(input dto.CreateCommandInput) error {
 	}
 
 	return s.repo.Create(command)
+}
+
+func (s *commandService) CreateBatch(input dto.CreateCommandsBatchInput) error {
+	commands := make([]*model.Command, len(input.Numbers))
+	for i, number := range input.Numbers {
+		commands[i] = &model.Command{Number: number}
+	}
+
+	return s.repo.CreateBatch(commands)
 }
 
 func (s *commandService) FindAll() ([]dto.CommandOutput, error) {

@@ -54,6 +54,33 @@ func (h *CommandHandler) Create(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusCreated)
 }
 
+func (h *CommandHandler) CreateBatch(w http.ResponseWriter, r *http.Request) {
+	var input dto.CreateCommandsBatchInput
+
+	if err := json.NewDecoder(r.Body).Decode(&input); err != nil {
+		respondWithError(w, http.StatusBadRequest, err.Error(), nil)
+		return
+	}
+
+	if err := h.validator.Struct(input); err != nil {
+		respondWithError(w, http.StatusBadRequest, err.Error(), nil)
+		return
+	}
+
+	if err := h.service.CreateBatch(input); err != nil {
+		switch {
+		case errors.Is(err, model.ErrCommandAlreadyExists):
+			respondWithError(w, http.StatusConflict, err.Error(), nil)
+			return
+		default:
+			respondWithError(w, http.StatusInternalServerError, err.Error(), nil)
+			return
+		}
+	}
+
+	w.WriteHeader(http.StatusCreated)
+}
+
 func (h *CommandHandler) Delete(w http.ResponseWriter, r *http.Request) {
 	id := chi.URLParam(r, "id")
 

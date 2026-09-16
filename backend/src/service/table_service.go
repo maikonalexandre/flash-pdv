@@ -8,6 +8,7 @@ import (
 
 type TableService interface {
 	Create(input dto.CreateTableInput) error
+	CreateBatch(input dto.CreateTablesBatchInput) error
 	Delete(id string) error
 	FindAll() ([]dto.TableOutput, error)
 	GetTableById(id string) (dto.TableOutput, error)
@@ -28,6 +29,15 @@ func (s *tableService) Create(input dto.CreateTableInput) error {
 	}
 
 	return s.repo.Create(table)
+}
+
+func (s *tableService) CreateBatch(input dto.CreateTablesBatchInput) error {
+	tables := make([]*model.Table, len(input.Numbers))
+	for i, number := range input.Numbers {
+		tables[i] = &model.Table{Number: number}
+	}
+
+	return s.repo.CreateBatch(tables)
 }
 
 func (s *tableService) FindAll() ([]dto.TableOutput, error) {

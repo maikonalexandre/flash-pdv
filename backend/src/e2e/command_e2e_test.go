@@ -26,6 +26,7 @@ func TestCommand_E2E(t *testing.T) {
 
 	r := chi.NewRouter()
 	r.Post("/api/command", commandHandler.Create)
+	r.Post("/api/command/batch", commandHandler.CreateBatch)
 	r.Delete("/api/command/{id}", commandHandler.Delete)
 	r.Get("/api/command", commandHandler.FindAll)
 	r.Get("/api/command/{number}", commandHandler.GetCommandByNumber)
@@ -60,6 +61,42 @@ func TestCommand_E2E(t *testing.T) {
 		var count int64
 		db.Model(&model.Command{}).Where("id = ?", input.ID).Count(&count)
 		assert.Equal(t, int64(1), count)
+	})
+
+	t.Run("should create a batch of commands successfully", func(t *testing.T) {
+		input := dto.CreateCommandsBatchInput{
+			Numbers: []uint{100, 101, 102},
+		}
+
+		res := executeRequest(r, http.MethodPost, "/api/command/batch", input)
+		assert.Equal(t, http.StatusCreated, res.Code)
+
+		var count int64
+		db.Model(&model.Command{}).Where("number IN ?", input.Numbers).Count(&count)
+		assert.Equal(t, int64(3), count)
+	})
+
+	t.Run("should fail batch creation when numbers is empty", func(t *testing.T) {
+		input := dto.CreateCommandsBatchInput{}
+
+		res := executeRequest(r, http.MethodPost, "/api/command/batch", input)
+		assert.Equal(t, http.StatusBadRequest, res.Code)
+	})
+
+	t.Run("should fail the whole batch when a number already exists", func(t *testing.T) {
+		existing := &model.Command{Number: 200}
+		db.Create(existing)
+
+		input := dto.CreateCommandsBatchInput{
+			Numbers: []uint{200, 201, 202},
+		}
+
+		res := executeRequest(r, http.MethodPost, "/api/command/batch", input)
+		assert.Equal(t, http.StatusConflict, res.Code)
+
+		var count int64
+		db.Model(&model.Command{}).Where("number IN ?", []uint{201, 202}).Count(&count)
+		assert.Equal(t, int64(0), count)
 	})
 
 	t.Run("should delete a command successfully", func(t *testing.T) {

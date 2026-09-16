@@ -101,9 +101,11 @@ func main() {
 
 			r.With(auth.CheckRole("ADMIN")).Route("/", func(r chi.Router) {
 				r.Post("/table", tableHandler.Create)
+				r.Post("/table/batch", tableHandler.CreateBatch)
 				r.Delete("/table/{id}", tableHandler.Delete)
 
 				r.Post("/command", commandHandler.Create)
+				r.Post("/command/batch", commandHandler.CreateBatch)
 				r.Delete("/command/{id}", commandHandler.Delete)
 
 				r.Post("/category", categoryHandler.Create)
