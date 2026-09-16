@@ -53,8 +53,36 @@ const createOrder = async ({
 	return response.data;
 };
 
+export type AddOrderProductOption = {
+	id: string;
+	name: string;
+	price: number;
+};
+
+export type AddOrderProductInput = {
+	id: string;
+	name: string;
+	price: number;
+	amount: number;
+	description: string;
+	notes: string;
+	options: AddOrderProductOption[];
+};
+
+const addProducts = async (
+	orderId: string,
+	products: AddOrderProductInput[],
+) => {
+	const response = await api.post(`/order/${orderId}/add/products`, {
+		products,
+	});
+
+	return response.data;
+};
+
 export const OrderService = {
 	list,
 	createOrder,
 	getOrderByTableNumber,
+	addProducts,
 };
