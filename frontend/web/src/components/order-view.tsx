@@ -1,7 +1,6 @@
 import { useQueryClient } from "@tanstack/react-query";
 import {
   ClipboardList,
-  Eye,
   Pencil,
   Receipt,
   ShoppingCart,
@@ -9,6 +8,7 @@ import {
 } from "lucide-react";
 import { memo, useState } from "react";
 import { toast } from "sonner";
+import type { Order } from "@/_types/order";
 import { OrderService } from "@/api/order-service";
 import { AddProductModal } from "@/components/add-product-modal";
 import type { DeliveryInfoFormValues } from "@/components/delivery-info-form";
@@ -21,16 +21,16 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { useRemoveOrderItemMutation } from "@/hooks/api/useRemoveOrderItemMutation";
-import { useUpdateDeliveryInfoMutation } from "@/hooks/api/useUpdateDeliveryInfoMutation";
-import { useConfirmation } from "@/hooks/useConfirmation";
 import {
   Tooltip,
   TooltipContent,
   TooltipTrigger,
 } from "@/components/ui/tooltip";
+import { useRemoveOrderItemMutation } from "@/hooks/api/useRemoveOrderItemMutation";
+import { useUpdateDeliveryInfoMutation } from "@/hooks/api/useUpdateDeliveryInfoMutation";
+import { useConfirmation } from "@/hooks/useConfirmation";
+import { formatDeliveryAddress } from "@/utils/address";
 import { toDecimalCurrency } from "@/utils/currency";
-import type { Order } from "@/_types/order";
 
 type OrderViewProps = {
   order: Order;
@@ -112,7 +112,7 @@ export const OrderView = memo(({ order, onOrderUpdated }: OrderViewProps) => {
   return (
     <div className="bg-white rounded-xl shadow-lg h-[95%] min-w-0 flex flex-col">
       <div className="p-4 flex flex-col flex-1 min-h-0 min-w-0">
-        <div className="shrink-0 min-w-0 pb-6 border-b border-zinc-100">
+        <div className="shrink-0 min-w-0 pb-4 border-b border-zinc-100">
           <div className="flex justify-between items-baseline gap-2 min-w-0">
             <div className="flex items-center gap-1.5 min-w-0">
               <span className="text-lg font-semibold text-zinc-800 truncate">
@@ -127,21 +127,31 @@ export const OrderView = memo(({ order, onOrderUpdated }: OrderViewProps) => {
             </span>
           </div>
 
+          {order.type === "DELIVERY" && (
+            <div className="flex items-center gap-1.5 min-w-0 pb-4">
+              <span className="text-xs text-zinc-500 truncate">
+                {formatDeliveryAddress(order) || "Endereço não informado"}
+              </span>
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <button
+                    type="button"
+                    className="shrink-0 flex items-center justify-center size-6 rounded-md bg-zinc-50 text-zinc-500 hover:bg-zinc-100 hover:text-zinc-800 hover:border-zinc-300 transition-colors"
+                    onClick={() => setIsEditDeliveryOpen(true)}
+                  >
+                    <Pencil size={13} />
+                  </button>
+                </TooltipTrigger>
+                <TooltipContent>Editar endereço de entrega</TooltipContent>
+              </Tooltip>
+            </div>
+          )}
+
           <div className="mt-1 flex flex-wrap gap-x-3 gap-y-0.5 text-xs text-zinc-500">
             <span>Subtotal {toDecimalCurrency(order.subtotal)}</span>
             <span>Desconto {toDecimalCurrency(order.discount)}</span>
             <span>Taxa de serviço {toDecimalCurrency(order.service_tax)}</span>
           </div>
-
-          {order.type === "DELIVERY" && (
-            <button
-              type="button"
-              className="flex items-center gap-2 cursor-pointer mt-2 text-sm text-blue-800 hover:text-blue-900"
-              onClick={() => setIsEditDeliveryOpen(true)}
-            >
-              <Eye size={15} /> Endereço de entrega
-            </button>
-          )}
         </div>
 
         <div className="mt-2 flex-1 min-h-0 min-w-0 flex flex-col">

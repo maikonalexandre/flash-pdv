@@ -9,6 +9,7 @@ import { DeliveryInfoForm } from '@/components/delivery-info-form';
 import { OrderView } from '@/components/order-view';
 import { queryClient } from '@/config/react-query';
 import { cn } from '@/lib/utils';
+import { formatDeliveryAddress } from '@/utils/address';
 
 const ACTIVE_STATUSES = 'ABERTO,CONFIRMADO,EM_PREPARO,PRONTO,SAIU_ENTREGA';
 
@@ -88,17 +89,27 @@ export const Delivery = () => {
 					/>
 				</div>
 
-				<div className="mt-4 flex flex-col gap-2 overflow-y-auto flex-1 min-h-0 pr-1 pb-1">
+				<div
+					className="mt-4 flex flex-col gap-2 overflow-y-auto flex-1 min-h-0 pr-1 pb-1"
+					onClick={(e) => {
+						if (e.target === e.currentTarget) setSelectedOrder(null);
+					}}
+				>
 					{filteredOrders?.length ? (
 						filteredOrders.map((order) => {
 							const isSelected = selectedOrder?.id === order.id;
 							const status = STATUS_STYLES[order.status];
+							const address = formatDeliveryAddress(order);
 
 							return (
 								<button
 									key={order.id}
 									type="button"
-									onClick={() => setSelectedOrder(order)}
+									onClick={() =>
+										setSelectedOrder((prev) =>
+											prev?.id === order.id ? null : order,
+										)
+									}
 									className={cn(
 										'w-full text-left flex items-center gap-3 rounded-lg border px-3 py-2.5 transition-colors shrink-0',
 										isSelected
@@ -117,6 +128,11 @@ export const Delivery = () => {
 										<p className="font-medium text-zinc-800 truncate">
 											#{order.number} — {order.client_name || 'Sem nome'}
 										</p>
+										{address && (
+											<p className="text-[11px] text-zinc-400 truncate">
+												{address}
+											</p>
+										)}
 										<p className="text-xs text-zinc-400">
 											{status?.label ?? order.status}
 										</p>
@@ -150,6 +166,7 @@ export const Delivery = () => {
 							submitLabel="Criar pedido"
 							isSubmitting={isCreating}
 							onSubmit={handleCreateOrder}
+							fullWidthSubmit
 						/>
 					</div>
 				)}

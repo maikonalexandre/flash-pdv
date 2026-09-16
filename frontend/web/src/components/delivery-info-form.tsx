@@ -4,6 +4,7 @@ import { z } from 'zod';
 import { Button } from '@/components/ui/button';
 import { Form } from '@/components/ui/form';
 import { TextInput } from '@/components/ui/text-input';
+import { cn } from '@/lib/utils';
 
 const schema = z.object({
 	clientName: z.string().min(1, 'Nome é obrigatório'),
@@ -34,6 +35,7 @@ type DeliveryInfoFormProps = {
 	isSubmitting?: boolean;
 	onSubmit: (values: DeliveryInfoFormValues) => void;
 	onCancel?: () => void;
+	fullWidthSubmit?: boolean;
 };
 
 export const DeliveryInfoForm = ({
@@ -42,6 +44,7 @@ export const DeliveryInfoForm = ({
 	isSubmitting,
 	onSubmit,
 	onCancel,
+	fullWidthSubmit,
 }: DeliveryInfoFormProps) => {
 	const form = useForm<DeliveryInfoFormValues>({
 		resolver: zodResolver(schema),
@@ -136,13 +139,28 @@ export const DeliveryInfoForm = ({
 					label="Ponto de referência"
 				/>
 
-				<div className="flex gap-2 justify-end mt-2">
+				<div
+					className={cn(
+						'flex gap-2 mt-2',
+						fullWidthSubmit ? 'flex-col' : 'justify-end',
+					)}
+				>
 					{onCancel && (
-						<Button type="button" variant="outline" onClick={onCancel}>
+						<Button
+							type="button"
+							variant="outline"
+							onClick={onCancel}
+							className={cn(fullWidthSubmit && 'w-full')}
+						>
 							Cancelar
 						</Button>
 					)}
-					<Button type="submit" disabled={isSubmitting}>
+					<Button
+						type="submit"
+						size={fullWidthSubmit ? 'lg' : 'default'}
+						disabled={isSubmitting}
+						className={cn(fullWidthSubmit && 'w-full')}
+					>
 						{submitLabel}
 					</Button>
 				</div>
