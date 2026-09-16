@@ -4,6 +4,7 @@ import { immer } from 'zustand/middleware/immer';
 
 type SettingsStoreActions = {
 	setServerURL: (url: string) => void;
+	resetServerURL: () => void;
 };
 
 type SettingsStore = {
@@ -20,6 +21,10 @@ export const useSettingsStore = create<SettingsStore>()(
 				setServerURL: (url: string) =>
 					set((state) => {
 						state.serverURL = url;
+					}),
+				resetServerURL: () =>
+					set((state) => {
+						state.serverURL = null;
 					}),
 			},
 		})),

@@ -23,6 +23,14 @@ export interface Order {
 	client_name?: string;
 	client_phone?: string;
 	table_number?: number;
+	command_number?: number;
+	delivery_address_street?: string;
+	delivery_address_number?: string;
+	delivery_address_district?: string;
+	delivery_address_city?: string;
+	delivery_address_state?: string;
+	delivery_address_postal_code?: string;
+	delivery_address_reference?: string;
 	subtotal: number;
 	discount: number;
 	delivery_tax?: number;

@@ -13,16 +13,43 @@ const getOrderByTableNumber = async (tableNumber: string | number) => {
 	return response.data;
 };
 
-type OrderListFilters = {
-	tableNumber?: number;
-	status?: string;
-	type?: 'MESA' | 'DELIVERY';
+const getOrderByCommandNumber = async (commandNumber: string | number) => {
+	const response = await api.get<APIResponse<Order[]>>(`/order/list`, {
+		params: {
+			command_number: commandNumber,
+			status: 'ABERTO',
+		},
+	});
+
+	return response.data;
 };
 
-export const list = async ({ tableNumber, status, type }: OrderListFilters) => {
+const getOrderById = async (orderId: string) => {
+	const response = await api.get<APIResponse<Order>>(`/order/${orderId}`);
+	return response.data;
+};
+
+const getOpenOrder = async (order: Order) => {
+	return getOrderById(order.id);
+};
+
+type OrderListFilters = {
+	tableNumber?: number;
+	commandNumber?: number;
+	status?: string;
+	type?: 'MESA' | 'COMANDA' | 'DELIVERY';
+};
+
+export const list = async ({
+	tableNumber,
+	commandNumber,
+	status,
+	type,
+}: OrderListFilters) => {
 	const response = await api.get<APIResponse<Order[]>>('/order/list', {
 		params: {
 			table_number: tableNumber,
+			command_number: commandNumber,
 			status,
 			type,
 		},
@@ -31,25 +58,46 @@ export const list = async ({ tableNumber, status, type }: OrderListFilters) => {
 };
 
 type CreateOrderProps = {
-	type: 'MESA' | 'COMANDA';
+	type: 'MESA' | 'COMANDA' | 'DELIVERY';
 	priority: 'NORMAL';
 	table_number?: number;
+	command_number?: number;
 	service_tax?: number;
+	client_name?: string;
+	client_phone?: string;
+	client_cpf?: string;
+	delivery_address_street?: string;
+	delivery_address_number?: string;
+	delivery_address_district?: string;
+	delivery_address_city?: string;
+	delivery_address_state?: string;
+	delivery_address_postal_code?: string;
+	delivery_address_reference?: string;
 };
 
-const createOrder = async ({
-	type,
-	priority,
-	table_number,
-	service_tax,
-}: CreateOrderProps) => {
-	const response = await api.post('/order', {
-		type,
-		priority,
-		table_number,
-		service_tax,
-	});
+const createOrder = async (input: CreateOrderProps) => {
+	const response = await api.post<APIResponse<Order>>('/order', input);
+	return response.data;
+};
 
+export type UpdateDeliveryInfoInput = {
+	client_name: string;
+	client_phone: string;
+	client_cpf?: string;
+	delivery_address_street: string;
+	delivery_address_number: string;
+	delivery_address_district: string;
+	delivery_address_city?: string;
+	delivery_address_state?: string;
+	delivery_address_postal_code?: string;
+	delivery_address_reference?: string;
+};
+
+const updateDeliveryInfo = async (
+	orderId: string,
+	input: UpdateDeliveryInfoInput,
+) => {
+	const response = await api.patch(`/order/${orderId}/delivery-info`, input);
 	return response.data;
 };
 
@@ -80,9 +128,19 @@ const addProducts = async (
 	return response.data;
 };
 
+const removeProduct = async (orderId: string, itemId: string) => {
+	const response = await api.delete(`/order/${orderId}/products/${itemId}`);
+	return response.data;
+};
+
 export const OrderService = {
 	list,
 	createOrder,
 	getOrderByTableNumber,
+	getOrderByCommandNumber,
+	getOrderById,
+	getOpenOrder,
 	addProducts,
+	removeProduct,
+	updateDeliveryInfo,
 };

@@ -1,7 +1,34 @@
-import { ClipboardList, Receipt, ShoppingCart } from "lucide-react";
+import { useQueryClient } from "@tanstack/react-query";
+import {
+  ClipboardList,
+  Eye,
+  Pencil,
+  Receipt,
+  ShoppingCart,
+  Trash2,
+} from "lucide-react";
 import { memo, useState } from "react";
+import { toast } from "sonner";
+import { OrderService } from "@/api/order-service";
 import { AddProductModal } from "@/components/add-product-modal";
+import type { DeliveryInfoFormValues } from "@/components/delivery-info-form";
+import { DeliveryInfoForm } from "@/components/delivery-info-form";
 import { Button } from "@/components/ui/button";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import { useRemoveOrderItemMutation } from "@/hooks/api/useRemoveOrderItemMutation";
+import { useUpdateDeliveryInfoMutation } from "@/hooks/api/useUpdateDeliveryInfoMutation";
+import { useConfirmation } from "@/hooks/useConfirmation";
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
+} from "@/components/ui/tooltip";
 import { toDecimalCurrency } from "@/utils/currency";
 import type { Order } from "@/_types/order";
 
@@ -12,15 +39,89 @@ type OrderViewProps = {
 
 export const OrderView = memo(({ order, onOrderUpdated }: OrderViewProps) => {
   const [isAddProductModalOpen, setIsAddProductModalOpen] = useState(false);
+  const [isEditDeliveryOpen, setIsEditDeliveryOpen] = useState(false);
+  const queryClient = useQueryClient();
+  const { requestConfirmation } = useConfirmation();
+  const removeItemMutation = useRemoveOrderItemMutation();
+  const updateDeliveryInfoMutation = useUpdateDeliveryInfoMutation();
+
+  const refreshOrder = async () => {
+    queryClient.invalidateQueries({ queryKey: ["orders"] });
+
+    try {
+      const updatedOrder = await OrderService.getOpenOrder(order);
+      if (updatedOrder.data) {
+        onOrderUpdated(updatedOrder.data);
+      }
+    } catch (error) {
+      console.error("Failed to refresh order", error);
+    }
+  };
+
+  const handleRemoveItem = async (itemId: string, itemName: string) => {
+    const action = await requestConfirmation({
+      title: "Remover item?",
+      description: `Deseja remover "${itemName}" do pedido?`,
+    });
+
+    if (action !== "confirmed") return;
+
+    removeItemMutation.mutate(
+      { orderId: order.id, itemId },
+      {
+        onSuccess: refreshOrder,
+        onError: (error) => {
+          console.error(error);
+          toast.error("Erro ao remover item do pedido");
+        },
+      },
+    );
+  };
+
+  const handleUpdateDeliveryInfo = (values: DeliveryInfoFormValues) => {
+    updateDeliveryInfoMutation.mutate(
+      {
+        orderId: order.id,
+        input: {
+          client_name: values.clientName,
+          client_phone: values.clientPhone,
+          client_cpf: values.clientCpf || undefined,
+          delivery_address_street: values.street,
+          delivery_address_number: values.number,
+          delivery_address_district: values.district,
+          delivery_address_city: values.city || undefined,
+          delivery_address_state: values.state || undefined,
+          delivery_address_postal_code: values.postalCode || undefined,
+          delivery_address_reference: values.reference || undefined,
+        },
+      },
+      {
+        onSuccess: () => {
+          toast.success("Informações de entrega atualizadas!");
+          setIsEditDeliveryOpen(false);
+          refreshOrder();
+        },
+        onError: (error) => {
+          console.error(error);
+          toast.error("Erro ao atualizar informações de entrega");
+        },
+      },
+    );
+  };
 
   return (
     <div className="bg-white rounded-xl shadow-lg h-[95%] min-w-0 flex flex-col">
       <div className="p-4 flex flex-col flex-1 min-h-0 min-w-0">
         <div className="shrink-0 min-w-0 pb-6 border-b border-zinc-100">
           <div className="flex justify-between items-baseline gap-2 min-w-0">
-            <span className="text-lg font-semibold text-zinc-800 truncate">
-              Mesa {order.table_number}
-            </span>
+            <div className="flex items-center gap-1.5 min-w-0">
+              <span className="text-lg font-semibold text-zinc-800 truncate">
+                {order.type === "COMANDA" && `Comanda ${order.command_number}`}
+                {order.type === "MESA" && `Mesa ${order.table_number}`}
+                {order.type === "DELIVERY" &&
+                  `Pedido #${order.number}${order.client_name ? ` — ${order.client_name}` : ""}`}
+              </span>
+            </div>
             <span className="text-lg font-semibold text-zinc-800 shrink-0">
               {toDecimalCurrency(order.total_price)}
             </span>
@@ -31,6 +132,16 @@ export const OrderView = memo(({ order, onOrderUpdated }: OrderViewProps) => {
             <span>Desconto {toDecimalCurrency(order.discount)}</span>
             <span>Taxa de serviço {toDecimalCurrency(order.service_tax)}</span>
           </div>
+
+          {order.type === "DELIVERY" && (
+            <button
+              type="button"
+              className="flex items-center gap-2 cursor-pointer mt-2 text-sm text-blue-800 hover:text-blue-900"
+              onClick={() => setIsEditDeliveryOpen(true)}
+            >
+              <Eye size={15} /> Endereço de entrega
+            </button>
+          )}
         </div>
 
         <div className="mt-2 flex-1 min-h-0 min-w-0 flex flex-col">
@@ -41,38 +152,50 @@ export const OrderView = memo(({ order, onOrderUpdated }: OrderViewProps) => {
 
           {order.items?.length ? (
             <div className="flex-1 min-h-0 overflow-y-auto -mx-1 px-1">
-              <div className="flex px-2 text-xs font-medium text-zinc-400 uppercase tracking-wide border-b border-zinc-100 pb-1.5">
-                <span className="w-4/6">Produto</span>
-                <span className="w-1/6 text-center">Qtd.</span>
-                <span className="w-1/6 text-right">Preço</span>
+              <div className="flex items-center gap-2 px-2 text-xs font-medium text-zinc-400 uppercase tracking-wide border-b border-zinc-100 pb-1.5">
+                <span className="flex-1">Produto</span>
+                <span className="w-16 text-center">Qtd.</span>
+                <span className="w-16 text-right">Preço</span>
+                <span className="w-6" />
               </div>
 
               <div className="divide-y divide-zinc-50">
                 {order.items.map((item) => (
                   <div key={item.id} className="py-2">
-                    <div className="flex px-2 items-center justify-between text-zinc-700">
-                      <span className="w-4/6 font-medium truncate">
+                    <div className="flex items-center gap-2 px-2 text-zinc-700">
+                      <span className="flex-1 min-w-0 font-medium truncate">
                         {item.name}
                       </span>
-                      <span className="w-1/6 text-center text-zinc-500">
+                      <span className="w-16 text-center text-zinc-500">
                         {item.amount}x
                       </span>
-                      <span className="w-1/6 text-right font-medium">
+                      <span className="w-16 text-right font-medium">
                         {toDecimalCurrency(item.total_price)}
                       </span>
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="icon-xs"
+                        className="w-6 text-zinc-400 hover:text-destructive"
+                        disabled={removeItemMutation.isPending}
+                        onClick={() => handleRemoveItem(item.id, item.name)}
+                      >
+                        <Trash2 size={12} />
+                      </Button>
                     </div>
                     {item.options?.map((op) => (
                       <div
                         key={op.id}
-                        className="flex px-2 text-xs text-zinc-400"
+                        className="flex items-center gap-2 px-2 text-xs text-zinc-400"
                       >
-                        <span className="w-4/6 pl-4">- {op.name}</span>
-                        <span className="w-1/6 text-center">
-                          {item.amount}x
+                        <span className="flex-1 min-w-0 pl-4 truncate">
+                          - {op.name}
                         </span>
-                        <span className="w-1/6 text-right">
+                        <span className="w-16 text-center">{item.amount}x</span>
+                        <span className="w-16 text-right">
                           {toDecimalCurrency(op.price)}
                         </span>
+                        <span className="w-6" />
                       </div>
                     ))}
                   </div>
@@ -108,11 +231,40 @@ export const OrderView = memo(({ order, onOrderUpdated }: OrderViewProps) => {
       <AddProductModal
         open={isAddProductModalOpen}
         onOpenChange={setIsAddProductModalOpen}
-        orderId={order.id}
-        // table_number is optional on Order, but always set for Mesa orders (this view's only caller)
-        tableNumber={order.table_number as number}
+        order={order}
         onOrderUpdated={onOrderUpdated}
       />
+
+      {order.type === "DELIVERY" && (
+        <Dialog open={isEditDeliveryOpen} onOpenChange={setIsEditDeliveryOpen}>
+          <DialogContent className="sm:max-w-lg max-h-[85vh] overflow-y-auto">
+            <DialogHeader>
+              <DialogTitle>Editar entrega</DialogTitle>
+              <DialogDescription>
+                Atualize os dados do cliente e o endereço de entrega.
+              </DialogDescription>
+            </DialogHeader>
+            <DeliveryInfoForm
+              submitLabel="Salvar"
+              isSubmitting={updateDeliveryInfoMutation.isPending}
+              onCancel={() => setIsEditDeliveryOpen(false)}
+              onSubmit={handleUpdateDeliveryInfo}
+              defaultValues={{
+                clientName: order.client_name ?? "",
+                clientPhone: order.client_phone ?? "",
+                clientCpf: order.client_cpf ?? "",
+                street: order.delivery_address_street ?? "",
+                number: order.delivery_address_number ?? "",
+                district: order.delivery_address_district ?? "",
+                city: order.delivery_address_city ?? "",
+                state: order.delivery_address_state ?? "",
+                postalCode: order.delivery_address_postal_code ?? "",
+                reference: order.delivery_address_reference ?? "",
+              }}
+            />
+          </DialogContent>
+        </Dialog>
+      )}
     </div>
   );
 });

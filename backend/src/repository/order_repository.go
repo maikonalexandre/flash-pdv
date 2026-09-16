@@ -15,6 +15,8 @@ type OrderRepository interface {
 	GetOrderById(id uuid.UUID) (model.Order, error)
 	List(filters model.OrderFilters) ([]model.Order, error)
 	AddProduct(id uuid.UUID, total uint, subtotal uint, items []model.OrderItem) error
+	GetOrderItemById(orderId uuid.UUID, itemId uuid.UUID) (model.OrderItem, error)
+	RemoveItem(orderId uuid.UUID, itemId uuid.UUID, orderSubtotal uint, orderTotal uint) error
 }
 
 type orderRepository struct {
@@ -56,15 +58,15 @@ func (r *orderRepository) List(filters model.OrderFilters) ([]model.Order, error
 		query = query.Where("command_number = ?", filters.CommandNumber)
 	}
 
-	if filters.Status != "" && filters.Status != "0" {
-		query = query.Where("status = ?", filters.Status)
+	if len(filters.Statuses) > 0 {
+		query = query.Where("status IN ?", filters.Statuses)
 	}
 
 	if filters.Type != "" {
 		query = query.Where("type = ?", filters.Type)
 	}
 
-	if err := query.Debug().Find(&orders).Error; err != nil {
+	if err := query.Order("created_at ASC").Debug().Find(&orders).Error; err != nil {
 		return nil, err
 	}
 
@@ -73,7 +75,8 @@ func (r *orderRepository) List(filters model.OrderFilters) ([]model.Order, error
 
 func (r *orderRepository) GetOrderById(id uuid.UUID) (model.Order, error) {
 	var order model.Order
-	if err := r.db.First(&order, "id = ?", id).Error; err != nil {
+	if err := r.db.Preload("Items").Preload("Items.Options").
+		First(&order, "id = ?", id).Error; err != nil {
 		if errors.Is(err, gorm.ErrRecordNotFound) {
 			return model.Order{}, model.ErrOrderNotFound
 		}
@@ -95,6 +98,57 @@ func (r *orderRepository) AddProduct(id uuid.UUID, total uint, subtotal uint, it
 			Updates(map[string]any{
 				"total_price": total,
 				"subtotal":    subtotal,
+			})
+
+		if result.Error != nil {
+			return result.Error
+		}
+
+		if result.RowsAffected == 0 {
+			return model.ErrOrderNotFound
+		}
+
+		return nil
+	})
+}
+
+func (r *orderRepository) GetOrderItemById(orderId uuid.UUID, itemId uuid.UUID) (model.OrderItem, error) {
+	var item model.OrderItem
+
+	err := r.db.Preload("Options").
+		First(&item, "id = ? AND order_id = ?", itemId, orderId).Error
+
+	if err != nil {
+		if errors.Is(err, gorm.ErrRecordNotFound) {
+			return model.OrderItem{}, model.ErrOrderItemNotFound
+		}
+		return model.OrderItem{}, err
+	}
+
+	return item, nil
+}
+
+func (r *orderRepository) RemoveItem(orderId uuid.UUID, itemId uuid.UUID, orderSubtotal uint, orderTotal uint) error {
+	return r.db.Transaction(func(tx *gorm.DB) error {
+		if err := tx.Where("order_item_id = ?", itemId).Delete(&model.OrderItemOption{}).Error; err != nil {
+			return err
+		}
+
+		result := tx.Where("id = ? AND order_id = ?", itemId, orderId).Delete(&model.OrderItem{})
+
+		if result.Error != nil {
+			return result.Error
+		}
+
+		if result.RowsAffected == 0 {
+			return model.ErrOrderItemNotFound
+		}
+
+		result = tx.Model(&model.Order{}).
+			Where("id = ?", orderId).
+			Updates(map[string]any{
+				"subtotal":    orderSubtotal,
+				"total_price": orderTotal,
 			})
 
 		if result.Error != nil {

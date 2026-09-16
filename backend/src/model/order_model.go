@@ -48,12 +48,14 @@ type Order struct {
 }
 
 var (
-	ErrOrderNotFound = errors.New("order not found")
+	ErrOrderNotFound     = errors.New("order not found")
+	ErrOrderItemNotFound = errors.New("order item not found")
+	ErrOrderWrongType    = errors.New("order is not of the expected type")
 )
 
 type OrderFilters struct {
 	TableNumber   uint
 	CommandNumber uint
-	Status        string
+	Statuses      []string
 	Type          string
 }

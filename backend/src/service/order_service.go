@@ -9,7 +9,7 @@ import (
 )
 
 type OrderService interface {
-	Create(operatorId uuid.UUID, input dto.CreateOrderInput) error
+	Create(operatorId uuid.UUID, input dto.CreateOrderInput) (dto.OrderOutput, error)
 	Approve(id uuid.UUID) error
 	Working(id uuid.UUID) error
 	Ready(id uuid.UUID) error
@@ -17,7 +17,10 @@ type OrderService interface {
 	Completed(id uuid.UUID) error
 	Canceled(id uuid.UUID) error
 	List(filters model.OrderFilters) ([]dto.OrderOutput, error)
+	GetById(id uuid.UUID) (dto.OrderOutput, error)
 	AddProduct(id uuid.UUID, input []*dto.OrderProductInput) error
+	RemoveProduct(orderId uuid.UUID, itemId uuid.UUID) error
+	UpdateDeliveryInfo(orderId uuid.UUID, input dto.UpdateOrderDeliveryInfoInput) error
 }
 
 type orderService struct {
@@ -28,7 +31,7 @@ func NewOrderService(repo repository.OrderRepository) OrderService {
 	return &orderService{repo: repo}
 }
 
-func (s *orderService) Create(operatorId uuid.UUID, input dto.CreateOrderInput) error {
+func (s *orderService) Create(operatorId uuid.UUID, input dto.CreateOrderInput) (dto.OrderOutput, error) {
 	order := &model.Order{
 		Type:     input.Type,
 		Priority: input.Priority,
@@ -71,7 +74,11 @@ func (s *orderService) Create(operatorId uuid.UUID, input dto.CreateOrderInput) 
 	order.Subtotal = subtotal
 	order.TotalPrice = subtotal - order.Discount + order.DeliveryTax + order.ServiceTax
 
-	return s.repo.Create(order)
+	if err := s.repo.Create(order); err != nil {
+		return dto.OrderOutput{}, err
+	}
+
+	return toOrderOutput(*order), nil
 }
 
 func calcOrderSubtotal(products []*dto.OrderProductInput) uint {
@@ -181,6 +188,74 @@ func (s *orderService) Canceled(id uuid.UUID) error {
 	return s.repo.Update(order)
 }
 
+func toOrderOutput(o model.Order) dto.OrderOutput {
+	items := make([]dto.OrderItemOutput, len(o.Items))
+
+	for j, item := range o.Items {
+		options := make([]dto.OrderItemOptionOutput, len(item.Options))
+
+		for k, option := range item.Options {
+			options[k] = dto.OrderItemOptionOutput{
+				ID:    option.ID,
+				Name:  option.Name,
+				Price: option.Price,
+			}
+		}
+
+		items[j] = dto.OrderItemOutput{
+			ID:         item.ID,
+			Name:       item.Name,
+			Amount:     item.Amount,
+			UnitPrice:  item.UnitPrice,
+			TotalPrice: item.TotalPrice,
+			Notes:      item.Notes,
+			Options:    options,
+		}
+	}
+
+	output := dto.OrderOutput{
+		ID:       o.ID,
+		Number:   o.Number,
+		Status:   o.Status,
+		Type:     o.Type,
+		Priority: o.Priority,
+
+		ClientCPF:   o.ClientCPF,
+		ClientName:  o.ClientName,
+		ClientPhone: o.ClientPhone,
+
+		DeliveryAddressStreet:     o.DeliveryAddressStreet,
+		DeliveryAddressNumber:     o.DeliveryAddressNumber,
+		DeliveryAddressDistrict:   o.DeliveryAddressDistrict,
+		DeliveryAddressCity:       o.DeliveryAddressCity,
+		DeliveryAddressState:      o.DeliveryAddressState,
+		DeliveryAddressPostalCode: o.DeliveryAddressPostalCode,
+		DeliveryAddressReference:  o.DeliveryAddressReference,
+
+		Items:       items,
+		Subtotal:    o.Subtotal,
+		Discount:    o.Discount,
+		DeliveryTax: o.DeliveryTax,
+		ServiceTax:  o.ServiceTax,
+		TotalPrice:  o.TotalPrice,
+
+		CreatedAt: o.CreatedAt,
+		UpdatedAt: o.UpdatedAt,
+
+		Origin: o.Origin,
+	}
+
+	if o.TableNumber != nil {
+		output.TableNumber = *o.TableNumber
+	}
+
+	if o.CommandNumber != nil {
+		output.CommandNumber = *o.CommandNumber
+	}
+
+	return output
+}
+
 func (s *orderService) List(filters model.OrderFilters) ([]dto.OrderOutput, error) {
 	orders, err := s.repo.List(filters)
 	if err != nil {
@@ -190,72 +265,19 @@ func (s *orderService) List(filters model.OrderFilters) ([]dto.OrderOutput, erro
 	output := make([]dto.OrderOutput, len(orders))
 
 	for i, o := range orders {
-		items := make([]dto.OrderItemOutput, len(o.Items))
-
-		for j, item := range o.Items {
-			options := make([]dto.OrderItemOptionOutput, len(item.Options))
-
-			for k, option := range item.Options {
-				options[k] = dto.OrderItemOptionOutput{
-					ID:    option.ID,
-					Name:  option.Name,
-					Price: option.Price,
-				}
-			}
-
-			items[j] = dto.OrderItemOutput{
-				ID:         item.ID,
-				Name:       item.Name,
-				Amount:     item.Amount,
-				UnitPrice:  item.UnitPrice,
-				TotalPrice: item.TotalPrice,
-				Notes:      item.Notes,
-				Options:    options,
-			}
-		}
-
-		output[i] = dto.OrderOutput{
-			ID:       o.ID,
-			Number:   o.Number,
-			Status:   o.Status,
-			Type:     o.Type,
-			Priority: o.Priority,
-
-			ClientCPF:   o.ClientCPF,
-			ClientName:  o.ClientName,
-			ClientPhone: o.ClientPhone,
-
-			DeliveryAddressStreet:     o.DeliveryAddressStreet,
-			DeliveryAddressNumber:     o.DeliveryAddressNumber,
-			DeliveryAddressDistrict:   o.DeliveryAddressDistrict,
-			DeliveryAddressCity:       o.DeliveryAddressCity,
-			DeliveryAddressState:      o.DeliveryAddressState,
-			DeliveryAddressPostalCode: o.DeliveryAddressPostalCode,
-			DeliveryAddressReference:  o.DeliveryAddressReference,
-
-			Items:       items,
-			Subtotal:    o.Subtotal,
-			Discount:    o.Discount,
-			DeliveryTax: o.DeliveryTax,
-			ServiceTax:  o.ServiceTax,
-			TotalPrice:  o.TotalPrice,
-
-			CreatedAt: o.CreatedAt,
-			UpdatedAt: o.UpdatedAt,
-
-			Origin: o.Origin,
-		}
-
-		if o.TableNumber != nil {
-			output[i].TableNumber = *o.TableNumber
-		}
-
-		if o.CommandNumber != nil {
-			output[i].CommandNumber = *o.CommandNumber
-		}
+		output[i] = toOrderOutput(o)
 	}
 
 	return output, nil
+}
+
+func (s *orderService) GetById(id uuid.UUID) (dto.OrderOutput, error) {
+	order, err := s.repo.GetOrderById(id)
+	if err != nil {
+		return dto.OrderOutput{}, err
+	}
+
+	return toOrderOutput(order), nil
 }
 
 func (s *orderService) AddProduct(id uuid.UUID, input []*dto.OrderProductInput) error {
@@ -272,4 +294,60 @@ func (s *orderService) AddProduct(id uuid.UUID, input []*dto.OrderProductInput) 
 	total := subtotal - order.Discount + order.DeliveryTax + order.ServiceTax
 
 	return s.repo.AddProduct(order.ID, total, subtotal, items)
+}
+
+func itemContribution(item model.OrderItem) uint {
+	var optionsTotal uint = 0
+
+	for _, op := range item.Options {
+		optionsTotal += op.Price
+	}
+
+	return item.Amount * (item.UnitPrice + optionsTotal)
+}
+
+func (s *orderService) UpdateDeliveryInfo(orderId uuid.UUID, input dto.UpdateOrderDeliveryInfoInput) error {
+	existing, err := s.repo.GetOrderById(orderId)
+	if err != nil {
+		return err
+	}
+
+	if existing.Type != "DELIVERY" {
+		return model.ErrOrderWrongType
+	}
+
+	order := &model.Order{
+		Base: model.Base{ID: orderId},
+
+		ClientName:  input.ClientName,
+		ClientPhone: input.ClientPhone,
+		ClientCPF:   input.ClientCPF,
+
+		DeliveryAddressStreet:     input.DeliveryAddressStreet,
+		DeliveryAddressNumber:     input.DeliveryAddressNumber,
+		DeliveryAddressDistrict:   input.DeliveryAddressDistrict,
+		DeliveryAddressCity:       input.DeliveryAddressCity,
+		DeliveryAddressState:      input.DeliveryAddressState,
+		DeliveryAddressPostalCode: input.DeliveryAddressPostalCode,
+		DeliveryAddressReference:  input.DeliveryAddressReference,
+	}
+
+	return s.repo.Update(order)
+}
+
+func (s *orderService) RemoveProduct(orderId uuid.UUID, itemId uuid.UUID) error {
+	order, err := s.repo.GetOrderById(orderId)
+	if err != nil {
+		return err
+	}
+
+	item, err := s.repo.GetOrderItemById(orderId, itemId)
+	if err != nil {
+		return err
+	}
+
+	subtotal := order.Subtotal - itemContribution(item)
+	total := subtotal - order.Discount + order.DeliveryTax + order.ServiceTax
+
+	return s.repo.RemoveItem(orderId, itemId, subtotal, total)
 }

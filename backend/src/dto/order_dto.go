@@ -122,3 +122,17 @@ type OrderOutput struct {
 type AddOrderProduct struct {
 	Products []*OrderProductInput `json:"products" validate:"required,dive"`
 }
+
+type UpdateOrderDeliveryInfoInput struct {
+	ClientName  string `json:"client_name" validate:"required,max=100"`
+	ClientPhone string `json:"client_phone" validate:"required,len=11"`
+	ClientCPF   string `json:"client_cpf" validate:"omitempty,len=11"`
+
+	DeliveryAddressStreet     string `json:"delivery_address_street" validate:"required,max=255"`
+	DeliveryAddressNumber     string `json:"delivery_address_number" validate:"required,max=20"`
+	DeliveryAddressDistrict   string `json:"delivery_address_district" validate:"required,max=100"`
+	DeliveryAddressCity       string `json:"delivery_address_city" validate:"omitempty,max=100"`
+	DeliveryAddressState      string `json:"delivery_address_state" validate:"omitempty,len=2"`
+	DeliveryAddressPostalCode string `json:"delivery_address_postal_code" validate:"omitempty,len=8"`
+	DeliveryAddressReference  string `json:"delivery_address_reference" validate:"omitempty,max=255"`
+}

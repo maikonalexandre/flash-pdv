@@ -4,6 +4,7 @@ import { immer } from 'zustand/middleware/immer';
 
 type AuthStoreActions = {
 	setAuthToken: (token: string) => void;
+	logout: () => void;
 };
 
 type AuthStore = {
@@ -20,6 +21,10 @@ export const useAuthStore = create<AuthStore>()(
 					set((state) => {
 						state.authToken = token;
 						console.log('Token atualizado:', token);
+					}),
+				logout: () =>
+					set((state) => {
+						state.authToken = null;
 					}),
 			},
 		})),

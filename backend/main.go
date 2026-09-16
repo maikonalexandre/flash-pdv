@@ -124,6 +124,8 @@ func main() {
 
 			r.Post("/order", orderHandler.Create)
 			r.Get("/order/list", orderHandler.List)
+			r.Get("/order/{id}", orderHandler.GetById)
+			r.Patch("/order/{id}/delivery-info", orderHandler.UpdateDeliveryInfo)
 			r.Patch("/order/{id}/approve", orderHandler.Approve)
 			r.Patch("/order/{id}/canceled", orderHandler.Canceled)
 			r.Patch("/order/{id}/completed", orderHandler.Completed)
@@ -131,6 +133,7 @@ func main() {
 			r.Patch("/order/{id}/ready", orderHandler.Ready)
 			r.Patch("/order/{id}/working", orderHandler.Working)
 			r.Post("/order/{id}/add/products", orderHandler.AddProducts)
+			r.Delete("/order/{id}/products/{itemId}", orderHandler.RemoveProduct)
 
 			r.Post("/product", productHandler.Create)
 			r.Delete("/product/{id}", productHandler.Delete)

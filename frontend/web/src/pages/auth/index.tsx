@@ -1,4 +1,5 @@
 import { zodResolver } from '@hookform/resolvers/zod';
+import { LockKeyhole } from 'lucide-react';
 import { useForm } from 'react-hook-form';
 import z from 'zod';
 import { Button } from '@/components/ui/button';
@@ -22,38 +23,44 @@ export const Auth = () => {
 	};
 
 	return (
-		<div className="flex flex-1 items-center justify-center bg-neutral-50">
-			<div className="shadow-lg rounded-lg p-8 flex border-l-4 border-t-4 border-lime-200 bg-white">
-				<div className="w-1/2">
-					<span className="font-bold text-lg">FlashPDV</span>
-					<span className="text-xs text-zinc-600 block mt-1">
-						Faça o login para ter acesso ao sistema!
-					</span>
+		<div className="flex flex-1 items-center justify-center bg-neutral-50 p-4">
+			<div className="w-full max-w-sm rounded-xl border border-zinc-100 bg-white p-8 shadow-lg">
+				<div className="flex flex-col items-center text-center">
+					<div className="flex size-12 items-center justify-center rounded-full bg-emerald-100">
+						<LockKeyhole size={22} className="text-emerald-600" />
+					</div>
+					<h1 className="mt-4 text-xl font-semibold text-zinc-900">
+						FlashPDV
+					</h1>
+					<p className="mt-1 text-sm text-zinc-500">
+						Faça login para ter acesso ao sistema
+					</p>
 				</div>
-				<div>
-					<Form {...form}>
-						<form onSubmit={form.handleSubmit(onSubmit)}>
-							<TextInput
-								name="username"
-								control={form.control}
-								label="Usuário"
-								required
-							/>
-							<div className="p-2" />
-							<TextInput
-								type="password"
-								name="password"
-								control={form.control}
-								label="Senha"
-								required
-							/>
 
-							<Button type="submit" className="mt-4 w-full">
-								Confirmar
-							</Button>
-						</form>
-					</Form>
-				</div>
+				<Form {...form}>
+					<form
+						onSubmit={form.handleSubmit(onSubmit)}
+						className="mt-6 flex flex-col gap-4"
+					>
+						<TextInput
+							name="username"
+							control={form.control}
+							label="Usuário"
+							required
+						/>
+						<TextInput
+							type="password"
+							name="password"
+							control={form.control}
+							label="Senha"
+							required
+						/>
+
+						<Button type="submit" className="mt-2 w-full">
+							Entrar
+						</Button>
+					</form>
+				</Form>
 			</div>
 		</div>
 	);

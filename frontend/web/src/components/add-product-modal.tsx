@@ -53,16 +53,14 @@ const cartItemTotal = (item: CartItem) =>
 type AddProductModalProps = {
 	open: boolean;
 	onOpenChange: (open: boolean) => void;
-	orderId: string;
-	tableNumber: number;
+	order: Order;
 	onOrderUpdated: (order: Order) => void;
 };
 
 export const AddProductModal = ({
 	open,
 	onOpenChange,
-	orderId,
-	tableNumber,
+	order,
 	onOrderUpdated,
 }: AddProductModalProps) => {
 	const queryClient = useQueryClient();
@@ -169,7 +167,7 @@ export const AddProductModal = ({
 		}));
 
 		addProductsMutation.mutate(
-			{ orderId, products: productsToAdd },
+			{ orderId: order.id, products: productsToAdd },
 			{
 				onSuccess: async () => {
 					// The POST already succeeded and the items are on the order — close
@@ -181,10 +179,9 @@ export const AddProductModal = ({
 					queryClient.invalidateQueries({ queryKey: ['orders'] });
 
 					try {
-						const updatedOrder =
-							await OrderService.getOrderByTableNumber(tableNumber);
-						if (updatedOrder.data[0]) {
-							onOrderUpdated(updatedOrder.data[0]);
+						const updatedOrder = await OrderService.getOpenOrder(order);
+						if (updatedOrder.data) {
+							onOrderUpdated(updatedOrder.data);
 						}
 					} catch (error) {
 						console.error(
