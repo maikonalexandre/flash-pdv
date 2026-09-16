@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
-import { Search } from 'lucide-react';
+import { Search, UtensilsCrossed } from 'lucide-react';
 import { useState } from 'react';
 import { toast } from 'sonner';
 import type { Order } from '@/_types/order';
@@ -78,49 +78,67 @@ export const Table = () => {
 	};
 
 	return (
-		<div className="h-full flex bg-neutral-50">
-			<div className="w-1/2 p-4">
-				<div className="bg-white w-full shadow rounded-lg p-4">
-					<span className="text-sm flex items-center gap-1 text-zinc-400">
-						<Search size={16} />
-						<input
-							placeholder="Numero da mesa..."
-							className="bg-transparent border-none focus:outline-none text-sm font-medium w-full"
-							onChange={(e) => setSearchTerm(e.target.value)}
-						/>
-					</span>
+		<div className="h-full flex overflow-x-hidden bg-neutral-50">
+			<div className="w-1/2 min-w-0 p-4 flex flex-col">
+				<div className="flex items-center gap-2 mb-4">
+					<UtensilsCrossed size={20} className="text-zinc-500" />
+					<h1 className="text-lg font-semibold text-zinc-800">Mesas</h1>
 				</div>
-				<div className="mt-4 grid grid-cols-2 md:grid-cols-4 lg:grid-cols-6 gap-4 overflow-x-hidden overflow-y-scroll py-2">
+
+				<div className="flex items-center gap-2 bg-white shadow rounded-lg px-3 py-2.5 shrink-0">
+					<Search size={16} className="text-zinc-400" />
+					<input
+						placeholder="Buscar mesa pelo número..."
+						className="bg-transparent border-none focus:outline-none text-sm w-full"
+						onChange={(e) => setSearchTerm(e.target.value)}
+					/>
+				</div>
+
+				<div className="mt-4 grid grid-cols-2 md:grid-cols-4 lg:grid-cols-6 gap-3 overflow-y-auto flex-1 min-h-0 content-start pr-1 pb-1">
 					{filteredTables?.map((t) => {
+						const isSelected = selectedOrder?.table_number === t.number;
 						return (
-							<div
+							<button
 								key={t.id}
-								className={cn(
-									'shadow rounded-lg px-4 py-2',
-									selectedOrder?.table_number === t.number
-										? 'bg-blue-100'
-										: 'bg-white',
-								)}
+								type="button"
 								onClick={() => handleTableClick(t.number)}
+								className={cn(
+									'flex flex-col items-center gap-1.5 rounded-xl border px-3 py-4 shadow-sm transition-colors',
+									isSelected
+										? 'bg-blue-50 border-blue-400'
+										: 'bg-white border-transparent hover:border-zinc-200 hover:shadow',
+								)}
 							>
-								<div className="flex items-center gap-1">
-									<div
-										className={cn(
-											'h-2 w-2 rounded-full',
-											t.hasOpenOrder ? 'bg-orange-400' : 'bg-zinc-200',
-										)}
-									/>
-									<p className="text-xs font-medium text-zinc-400">Mesa</p>
-								</div>
-								<p className="text-md font-semibold">{t.number}</p>
-							</div>
+								<UtensilsCrossed
+									size={18}
+									className={isSelected ? 'text-blue-500' : 'text-zinc-300'}
+								/>
+								<p className="text-xl font-semibold text-zinc-800">
+									{t.number}
+								</p>
+								<span
+									className={cn(
+										'text-[11px] font-medium px-2 py-0.5 rounded-full',
+										t.hasOpenOrder
+											? 'bg-orange-100 text-orange-600'
+											: 'bg-zinc-100 text-zinc-500',
+									)}
+								>
+									{t.hasOpenOrder ? 'Ocupada' : 'Livre'}
+								</span>
+							</button>
 						);
 					})}
 				</div>
 			</div>
-			<div className="w-1/2 p-4">
-				{selectedOrder && (
+			<div className="w-1/2 min-w-0 p-4">
+				{selectedOrder ? (
 					<OrderView order={selectedOrder} onOrderUpdated={setSelectedOrder} />
+				) : (
+					<div className="h-full flex flex-col items-center justify-center gap-2 rounded-lg border border-dashed border-zinc-200 text-zinc-400">
+						<UtensilsCrossed size={32} />
+						<p className="text-sm">Selecione uma mesa para ver o pedido</p>
+					</div>
 				)}
 			</div>
 		</div>

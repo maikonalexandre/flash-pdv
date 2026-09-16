@@ -47,11 +47,7 @@ export const Setup = () => {
 						label="URL do servidor"
 					/>
 
-					<Button
-						type="submit"
-						variant="default"
-						className="mt-4 p-2 rounded bg-emerald-400 min-w-60"
-					>
+					<Button type="submit" className="mt-4 min-w-60">
 						Confirmar
 					</Button>
 				</form>

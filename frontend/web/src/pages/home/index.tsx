@@ -10,7 +10,7 @@ export const Home = () => {
 				</div>
 			</div>
 			<div className="flex flex-1  justify-center items-center">
-				<div className="flex flex-col gap-0.5">
+				<div className="flex flex-col gap-2">
 					<Button type="button" variant="outline" size="sm">
 						Caixa
 					</Button>

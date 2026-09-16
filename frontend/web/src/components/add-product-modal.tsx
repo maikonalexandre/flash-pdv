@@ -1,6 +1,6 @@
 import { useQueryClient } from '@tanstack/react-query';
 import axios from 'axios';
-import { Minus, Plus, Search, X } from 'lucide-react';
+import { Minus, Plus, Search, ShoppingCart, X } from 'lucide-react';
 import { useState } from 'react';
 import { toast } from 'sonner';
 import type { Order } from '@/_types/order';
@@ -209,7 +209,7 @@ export const AddProductModal = ({
 
 	return (
 		<Dialog open={open} onOpenChange={handleOpenChange}>
-			<DialogContent className="sm:max-w-3xl">
+			<DialogContent className="sm:max-w-3xl h-[80vh] flex flex-col">
 				{step === 'catalog' && (
 					<>
 						<DialogHeader>
@@ -238,7 +238,7 @@ export const AddProductModal = ({
 							onSelect={setCategoryId}
 						/>
 
-						<div className="grid grid-cols-3 gap-3 max-h-64 overflow-y-auto">
+						<div className="grid grid-cols-3 gap-3 flex-1 min-h-0 overflow-y-auto content-start">
 							{products.data?.data.map((product) => (
 								<button
 									key={product.id}
@@ -255,8 +255,11 @@ export const AddProductModal = ({
 						</div>
 
 						{cart.length > 0 && (
-							<div className="border-t pt-3">
-								<p className="font-medium mb-2">Carrinho</p>
+							<div className="border-t pt-3 shrink-0">
+								<p className="flex items-center gap-2 font-medium mb-2">
+									<ShoppingCart size={16} className="text-zinc-500" />
+									Carrinho
+								</p>
 								<div className="flex flex-col gap-2 max-h-40 overflow-y-auto">
 									{cart.map((item) => (
 										<div
@@ -323,14 +326,16 @@ export const AddProductModal = ({
 								Selecione os complementos e a quantidade.
 							</DialogDescription>
 						</DialogHeader>
-						<ProductComplementsForm
-							product={selectedProduct}
-							onCancel={() => {
-								setSelectedProduct(null);
-								setStep('catalog');
-							}}
-							onConfirm={handleConfirmComplements}
-						/>
+						<div className="flex-1 min-h-0 flex flex-col">
+							<ProductComplementsForm
+								product={selectedProduct}
+								onCancel={() => {
+									setSelectedProduct(null);
+									setStep('catalog');
+								}}
+								onConfirm={handleConfirmComplements}
+							/>
+						</div>
 					</>
 				)}
 			</DialogContent>

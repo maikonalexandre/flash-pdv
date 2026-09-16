@@ -83,16 +83,16 @@ export const ProductComplementsForm = ({
 	};
 
 	return (
-		<div className="flex flex-col gap-4">
-			<div>
+		<div className="flex flex-col h-full gap-4">
+			<div className="shrink-0">
 				<h3 className="text-lg font-semibold">{product.name}</h3>
-				<p className="text-sm text-zinc-500">{product.description}</p>
-				<p className="text-sm font-medium text-zinc-700">
+				<p className="text-sm text-zinc-500 mt-1">{product.description}</p>
+				<p className="text-base font-semibold text-zinc-900 mt-3">
 					{toDecimalCurrency(product.price)}
 				</p>
 			</div>
 
-			<div className="flex flex-col gap-4 max-h-72 overflow-y-auto">
+			<div className="flex flex-col gap-4 flex-1 min-h-0 overflow-y-auto">
 				{product.modifiers.map((modifier, groupIndex) => (
 					<div key={`modifier-${groupIndex}`}>
 						<div className="flex justify-between items-baseline">
@@ -141,42 +141,44 @@ export const ProductComplementsForm = ({
 				))}
 			</div>
 
-			<div className="flex items-center justify-between">
-				<span className="font-medium">Quantidade</span>
-				<div className="flex items-center gap-3">
-					<Button
-						type="button"
-						variant="outline"
-						size="icon-sm"
-						onClick={() => setAmount((a) => Math.max(1, a - 1))}
-					>
-						<Minus size={14} />
+			<div className="shrink-0 border-t pt-4 flex flex-col gap-4">
+				<div className="flex items-center justify-between">
+					<span className="font-medium">Quantidade</span>
+					<div className="flex items-center gap-3">
+						<Button
+							type="button"
+							variant="outline"
+							size="icon-sm"
+							onClick={() => setAmount((a) => Math.max(1, a - 1))}
+						>
+							<Minus size={14} />
+						</Button>
+						<span className="w-6 text-center">{amount}</span>
+						<Button
+							type="button"
+							variant="outline"
+							size="icon-sm"
+							onClick={() => setAmount((a) => a + 1)}
+						>
+							<Plus size={14} />
+						</Button>
+					</div>
+				</div>
+
+				<Textarea
+					placeholder="Observações (opcional)"
+					value={notes}
+					onChange={(e) => setNotes(e.target.value)}
+				/>
+
+				<div className="flex gap-2 justify-end">
+					<Button type="button" variant="outline" onClick={onCancel}>
+						Voltar
 					</Button>
-					<span className="w-6 text-center">{amount}</span>
-					<Button
-						type="button"
-						variant="outline"
-						size="icon-sm"
-						onClick={() => setAmount((a) => a + 1)}
-					>
-						<Plus size={14} />
+					<Button type="button" onClick={handleConfirm}>
+						Adicionar ao carrinho
 					</Button>
 				</div>
-			</div>
-
-			<Textarea
-				placeholder="Observações (opcional)"
-				value={notes}
-				onChange={(e) => setNotes(e.target.value)}
-			/>
-
-			<div className="flex gap-2 justify-end">
-				<Button type="button" variant="outline" onClick={onCancel}>
-					Voltar
-				</Button>
-				<Button type="button" onClick={handleConfirm}>
-					Adicionar ao carrinho
-				</Button>
 			</div>
 		</div>
 	);

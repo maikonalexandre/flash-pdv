@@ -92,9 +92,11 @@ export const ConfirmationProvider = ({ children }: { children: ReactNode }) => {
 				<Dialog open={state.open} onOpenChange={() => onClose('canceled')}>
 					<DialogContent>
 						<DialogHeader className="items-center">
-							<CircleAlert size={80} />
+							<CircleAlert size={80} className="text-zinc-500" />
 							<DialogTitle className="mt-4">{state.title}</DialogTitle>
-							<DialogDescription>{state.description}</DialogDescription>
+							<DialogDescription className="mt-1">
+								{state.description}
+							</DialogDescription>
 							<div className="flex gap-4 mt-4">
 								<Button
 									variant="outline"
@@ -103,11 +105,7 @@ export const ConfirmationProvider = ({ children }: { children: ReactNode }) => {
 								>
 									Cancelar
 								</Button>
-								<Button
-									type="button"
-									variant="secondary"
-									onClick={() => onClose('confirmed')}
-								>
+								<Button type="button" onClick={() => onClose('confirmed')}>
 									Confirmar
 								</Button>
 							</div>

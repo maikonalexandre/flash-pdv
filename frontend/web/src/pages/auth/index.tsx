@@ -48,11 +48,7 @@ export const Auth = () => {
 								required
 							/>
 
-							<Button
-								type="submit"
-								variant="secondary"
-								className="mt-4 p-2 rounded w-full"
-							>
+							<Button type="submit" className="mt-4 w-full">
 								Confirmar
 							</Button>
 						</form>
