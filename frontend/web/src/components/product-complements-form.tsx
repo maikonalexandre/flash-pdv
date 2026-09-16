@@ -1,11 +1,10 @@
-import { Minus, Plus } from 'lucide-react';
+import { Check, Minus, Plus } from 'lucide-react';
 import { useState } from 'react';
+import type { Modifier, Option, Product } from '@/_types/product';
 import { Button } from '@/components/ui/button';
-import { Checkbox } from '@/components/ui/checkbox';
 import { Textarea } from '@/components/ui/textarea';
 import { cn } from '@/lib/utils';
 import { toDecimalCurrency } from '@/utils/currency';
-import type { Modifier, Option, Product } from '@/_types/product';
 
 type SelectedOption = { id: string; name: string; price: number };
 
@@ -31,26 +30,37 @@ export const ProductComplementsForm = ({
 	onCancel,
 	onConfirm,
 }: ProductComplementsFormProps) => {
-	const [selections, setSelections] = useState<Record<string, SelectedOption[]>>({});
+	// Backend currently returns a zero UUID for every modifier group's `id` (a
+	// pre-existing bug shared with mobile), so groups can't be keyed by id —
+	// their position in `product.modifiers` is the only stable key available.
+	const [selections, setSelections] = useState<
+		Record<number, SelectedOption[]>
+	>({});
 	const [amount, setAmount] = useState(1);
 	const [notes, setNotes] = useState('');
 
-	const toggleOption = (modifier: Modifier, option: Option) => {
+	const toggleOption = (
+		groupIndex: number,
+		modifier: Modifier,
+		option: Option,
+	) => {
 		setSelections((prev) => {
-			const current = prev[modifier.id] ?? [];
+			const current = prev[groupIndex] ?? [];
 			const alreadySelected = current.some((o) => o.id === option.id);
 
 			if (alreadySelected) {
 				return {
 					...prev,
-					[modifier.id]: current.filter((o) => o.id !== option.id),
+					[groupIndex]: current.filter((o) => o.id !== option.id),
 				};
 			}
 
 			if (modifier.max_selections === 1) {
 				return {
 					...prev,
-					[modifier.id]: [{ id: option.id, name: option.name, price: option.price }],
+					[groupIndex]: [
+						{ id: option.id, name: option.name, price: option.price },
+					],
 				};
 			}
 
@@ -60,7 +70,7 @@ export const ProductComplementsForm = ({
 
 			return {
 				...prev,
-				[modifier.id]: [
+				[groupIndex]: [
 					...current,
 					{ id: option.id, name: option.name, price: option.price },
 				],
@@ -83,8 +93,8 @@ export const ProductComplementsForm = ({
 			</div>
 
 			<div className="flex flex-col gap-4 max-h-72 overflow-y-auto">
-				{product.modifiers.map((modifier) => (
-					<div key={modifier.id}>
+				{product.modifiers.map((modifier, groupIndex) => (
+					<div key={`modifier-${groupIndex}`}>
 						<div className="flex justify-between items-baseline">
 							<span className="font-medium">{modifier.name}</span>
 							<span className="text-xs text-zinc-400">
@@ -93,29 +103,37 @@ export const ProductComplementsForm = ({
 						</div>
 						<div className="mt-1 flex flex-col gap-1">
 							{modifier.options.map((option) => {
-								const isSelected = (selections[modifier.id] ?? []).some(
+								const isSelected = (selections[groupIndex] ?? []).some(
 									(o) => o.id === option.id,
 								);
 
 								return (
-									<label
+									<button
 										key={option.id}
+										type="button"
+										onClick={() => toggleOption(groupIndex, modifier, option)}
 										className={cn(
-											'flex items-center justify-between gap-2 rounded-md px-2 py-1.5 cursor-pointer',
+											'flex items-center justify-between gap-2 rounded-md px-2 py-1.5 text-left',
 											isSelected ? 'bg-blue-50' : 'hover:bg-zinc-50',
 										)}
 									>
 										<span className="flex items-center gap-2">
-											<Checkbox
-												checked={isSelected}
-												onCheckedChange={() => toggleOption(modifier, option)}
-											/>
+											<span
+												className={cn(
+													'flex size-4 shrink-0 items-center justify-center rounded-sm border',
+													isSelected
+														? 'bg-primary border-primary text-primary-foreground'
+														: 'border-input',
+												)}
+											>
+												{isSelected && <Check size={12} />}
+											</span>
 											{option.name}
 										</span>
 										<span className="text-sm text-zinc-500">
 											{toDecimalCurrency(option.price)}
 										</span>
-									</label>
+									</button>
 								);
 							})}
 						</div>

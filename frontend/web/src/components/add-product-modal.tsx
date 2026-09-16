@@ -3,19 +3,25 @@ import axios from 'axios';
 import { Minus, Plus, Search, X } from 'lucide-react';
 import { useState } from 'react';
 import { toast } from 'sonner';
+import type { Order } from '@/_types/order';
+import type { Product } from '@/_types/product';
 import type { AddOrderProductInput } from '@/api/order-service';
 import { OrderService } from '@/api/order-service';
-import { Button } from '@/components/ui/button';
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { ProductCategoryFilter } from '@/components/product-category-filter';
 import { ProductComplementsForm } from '@/components/product-complements-form';
+import { Button } from '@/components/ui/button';
+import {
+	Dialog,
+	DialogContent,
+	DialogDescription,
+	DialogHeader,
+	DialogTitle,
+} from '@/components/ui/dialog';
 import { useAddProductsMutation } from '@/hooks/api/useAddProductsMutation';
 import { useCategories } from '@/hooks/api/useCategories';
 import { useProducts } from '@/hooks/api/useProducts';
 import { useDebounce } from '@/hooks/useDebounce';
 import { toDecimalCurrency } from '@/utils/currency';
-import type { Order } from '@/_types/order';
-import type { Product } from '@/_types/product';
 
 export type CartItem = {
 	key: string;
@@ -37,11 +43,12 @@ export const buildCartItemKey = (
 		.map((o) => o.id)
 		.sort()
 		.join(',');
-	return `${productId}::${notes ?? ''}::${optionIds}`;
+	return `${productId}::${(notes ?? '').trim()}::${optionIds}`;
 };
 
 const cartItemTotal = (item: CartItem) =>
-	(item.unitPrice + item.options.reduce((sum, o) => sum + o.price, 0)) * item.amount;
+	(item.unitPrice + item.options.reduce((sum, o) => sum + o.price, 0)) *
+	item.amount;
 
 type AddProductModalProps = {
 	open: boolean;
@@ -98,14 +105,16 @@ export const AddProductModal = ({
 	}) => {
 		if (!selectedProduct) return;
 
+		const notes = selection.notes.trim();
+
 		const item: CartItem = {
-			key: buildCartItemKey(selectedProduct.id, selection.notes, selection.options),
+			key: buildCartItemKey(selectedProduct.id, notes, selection.options),
 			productId: selectedProduct.id,
 			name: selectedProduct.name,
 			description: selectedProduct.description,
 			unitPrice: selectedProduct.price,
 			amount: selection.amount,
-			notes: selection.notes || undefined,
+			notes: notes || undefined,
 			options: selection.options,
 		};
 
@@ -126,14 +135,18 @@ export const AddProductModal = ({
 
 	const handleIncrementCartItem = (key: string) => {
 		setCart((prev) =>
-			prev.map((item) => (item.key === key ? { ...item, amount: item.amount + 1 } : item)),
+			prev.map((item) =>
+				item.key === key ? { ...item, amount: item.amount + 1 } : item,
+			),
 		);
 	};
 
 	const handleDecrementCartItem = (key: string) => {
 		setCart((prev) =>
 			prev
-				.map((item) => (item.key === key ? { ...item, amount: item.amount - 1 } : item))
+				.map((item) =>
+					item.key === key ? { ...item, amount: item.amount - 1 } : item,
+				)
 				.filter((item) => item.amount > 0),
 		);
 	};
@@ -159,11 +172,26 @@ export const AddProductModal = ({
 			{ orderId, products: productsToAdd },
 			{
 				onSuccess: async () => {
-					const updatedOrder = await OrderService.getOrderByTableNumber(tableNumber);
-					onOrderUpdated(updatedOrder.data[0]);
-					queryClient.invalidateQueries({ queryKey: ['orders'] });
+					// The POST already succeeded and the items are on the order — close
+					// and clear the cart immediately so a failure in the refresh below
+					// can never leave a stale "Confirmar pedido" button for the operator
+					// to double-click into a duplicate submission.
 					toast.success('Itens adicionados ao pedido!');
 					handleOpenChange(false);
+					queryClient.invalidateQueries({ queryKey: ['orders'] });
+
+					try {
+						const updatedOrder =
+							await OrderService.getOrderByTableNumber(tableNumber);
+						if (updatedOrder.data[0]) {
+							onOrderUpdated(updatedOrder.data[0]);
+						}
+					} catch (error) {
+						console.error(
+							'Failed to refresh order after adding products',
+							error,
+						);
+					}
 				},
 				onError: (error) => {
 					console.error(error);
@@ -186,6 +214,9 @@ export const AddProductModal = ({
 					<>
 						<DialogHeader>
 							<DialogTitle>Adicionar item</DialogTitle>
+							<DialogDescription>
+								Escolha um produto para adicionar ao pedido.
+							</DialogDescription>
 						</DialogHeader>
 
 						<div className="flex items-center gap-2 bg-zinc-50 rounded-lg px-3 py-2">
@@ -288,6 +319,9 @@ export const AddProductModal = ({
 					<>
 						<DialogHeader>
 							<DialogTitle>Complementos</DialogTitle>
+							<DialogDescription>
+								Selecione os complementos e a quantidade.
+							</DialogDescription>
 						</DialogHeader>
 						<ProductComplementsForm
 							product={selectedProduct}
