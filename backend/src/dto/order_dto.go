@@ -116,11 +116,31 @@ type OrderOutput struct {
 	CreatedAt time.Time `json:"created_at"`
 	UpdatedAt time.Time `json:"updated_at"`
 
-	Items []OrderItemOutput `json:"items,omitempty"`
+	Items    []OrderItemOutput `json:"items,omitempty"`
+	Payments []PaymentOutput   `json:"payments,omitempty"`
 }
 
 type AddOrderProduct struct {
 	Products []*OrderProductInput `json:"products" validate:"required,dive"`
+}
+
+type ClosePaymentInput struct {
+	Method         string `json:"method" validate:"required,oneof=DINHEIRO CARTAO_CREDITO CARTAO_DEBITO PIX"`
+	Amount         uint   `json:"amount" validate:"required,min=1"`
+	AmountReceived *uint  `json:"amount_received" validate:"required_if=Method DINHEIRO"`
+}
+
+type CloseOrderInput struct {
+	Payments []ClosePaymentInput `json:"payments" validate:"required,min=1,dive"`
+}
+
+type PaymentOutput struct {
+	ID uuid.UUID `json:"id"`
+
+	Method         string `json:"method"`
+	Amount         uint   `json:"amount"`
+	AmountReceived *uint  `json:"amount_received,omitempty"`
+	ChangeAmount   *uint  `json:"change_amount,omitempty"`
 }
 
 type UpdateOrderDeliveryInfoInput struct {

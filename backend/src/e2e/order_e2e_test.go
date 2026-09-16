@@ -38,7 +38,9 @@ func TestOrder_E2E(t *testing.T) {
 	r.Patch("/api/order/{id}/delivery", orderHandler.OutForDelivery)
 	r.Patch("/api/order/{id}/ready", orderHandler.Ready)
 	r.Patch("/api/order/{id}/working", orderHandler.Working)
+	r.Post("/api/order/{id}/add/products", orderHandler.AddProducts)
 	r.Delete("/api/order/{id}/products/{itemId}", orderHandler.RemoveProduct)
+	r.Patch("/api/order/{id}/close", orderHandler.Close)
 
 	// r.Get("/api/order", orderHandler.List)
 
@@ -442,6 +444,192 @@ func TestOrder_E2E(t *testing.T) {
 		res := executeRequest(r, http.MethodPatch, "/api/order/invalid-uuid/delivery-info", map[string]any{})
 		assert.Equal(t, http.StatusBadRequest, res.Code)
 	})
+
+	t.Run("should close an order with a single payment successfully", func(t *testing.T) {
+		order, _ := seedOrderWithItem(t, db, operator.ID)
+
+		payload := dto.CloseOrderInput{
+			Payments: []dto.ClosePaymentInput{
+				{Method: "PIX", Amount: order.TotalPrice},
+			},
+		}
+
+		url := fmt.Sprintf("/api/order/%s/close", order.ID)
+		res := executeRequest(r, http.MethodPatch, url, payload)
+		assert.Equal(t, http.StatusOK, res.Code)
+
+		assertOrderStatus(t, db, order.ID, "FINALIZADO")
+
+		var count int64
+		db.Model(&model.Payment{}).Where("order_id = ?", order.ID).Count(&count)
+		assert.Equal(t, int64(1), count)
+	})
+
+	t.Run("should close an order with split payments and compute change for cash", func(t *testing.T) {
+		order, _ := seedOrderWithItem(t, db, operator.ID)
+		amountReceived := uint(1500)
+
+		payload := dto.CloseOrderInput{
+			Payments: []dto.ClosePaymentInput{
+				{Method: "DINHEIRO", Amount: 1400, AmountReceived: &amountReceived},
+				{Method: "PIX", Amount: 1000},
+			},
+		}
+
+		url := fmt.Sprintf("/api/order/%s/close", order.ID)
+		res := executeRequest(r, http.MethodPatch, url, payload)
+		assert.Equal(t, http.StatusOK, res.Code)
+
+		var body struct {
+			Data dto.OrderOutput `json:"data"`
+		}
+		assert.NoError(t, json.Unmarshal(res.Body.Bytes(), &body))
+		assert.Len(t, body.Data.Payments, 2)
+
+		var cashPayment *dto.PaymentOutput
+		for i, p := range body.Data.Payments {
+			if p.Method == "DINHEIRO" {
+				cashPayment = &body.Data.Payments[i]
+			}
+		}
+
+		if assert.NotNil(t, cashPayment) {
+			if assert.NotNil(t, cashPayment.ChangeAmount) {
+				assert.Equal(t, uint(100), *cashPayment.ChangeAmount)
+			}
+		}
+	})
+
+	t.Run("should fail to close an order when payments total does not match order total", func(t *testing.T) {
+		order, _ := seedOrderWithItem(t, db, operator.ID)
+
+		payload := dto.CloseOrderInput{
+			Payments: []dto.ClosePaymentInput{
+				{Method: "PIX", Amount: 1000},
+			},
+		}
+
+		url := fmt.Sprintf("/api/order/%s/close", order.ID)
+		res := executeRequest(r, http.MethodPatch, url, payload)
+		assert.Equal(t, http.StatusBadRequest, res.Code)
+
+		assertOrderStatus(t, db, order.ID, "ABERTO")
+	})
+
+	t.Run("should fail to close an order when amount received is less than the cash payment amount", func(t *testing.T) {
+		order, _ := seedOrderWithItem(t, db, operator.ID)
+		amountReceived := uint(1000)
+
+		payload := dto.CloseOrderInput{
+			Payments: []dto.ClosePaymentInput{
+				{Method: "DINHEIRO", Amount: order.TotalPrice, AmountReceived: &amountReceived},
+			},
+		}
+
+		url := fmt.Sprintf("/api/order/%s/close", order.ID)
+		res := executeRequest(r, http.MethodPatch, url, payload)
+		assert.Equal(t, http.StatusBadRequest, res.Code)
+
+		assertOrderStatus(t, db, order.ID, "ABERTO")
+	})
+
+	t.Run("should fail to close an order missing amount_received for a cash payment", func(t *testing.T) {
+		order, _ := seedOrderWithItem(t, db, operator.ID)
+
+		payload := dto.CloseOrderInput{
+			Payments: []dto.ClosePaymentInput{
+				{Method: "DINHEIRO", Amount: order.TotalPrice},
+			},
+		}
+
+		url := fmt.Sprintf("/api/order/%s/close", order.ID)
+		res := executeRequest(r, http.MethodPatch, url, payload)
+		assert.Equal(t, http.StatusBadRequest, res.Code)
+	})
+
+	t.Run("should fail to close an already closed order", func(t *testing.T) {
+		order, _ := seedOrderWithItem(t, db, operator.ID)
+		closeOrder(t, r, order.ID, order.TotalPrice)
+
+		payload := dto.CloseOrderInput{
+			Payments: []dto.ClosePaymentInput{
+				{Method: "PIX", Amount: order.TotalPrice},
+			},
+		}
+
+		url := fmt.Sprintf("/api/order/%s/close", order.ID)
+		res := executeRequest(r, http.MethodPatch, url, payload)
+		assert.Equal(t, http.StatusConflict, res.Code)
+	})
+
+	t.Run("should fail to close a non-existent order", func(t *testing.T) {
+		payload := dto.CloseOrderInput{
+			Payments: []dto.ClosePaymentInput{
+				{Method: "PIX", Amount: 1000},
+			},
+		}
+
+		url := fmt.Sprintf("/api/order/%s/close", "00000000-0000-0000-0000-000000000000")
+		res := executeRequest(r, http.MethodPatch, url, payload)
+		assert.Equal(t, http.StatusNotFound, res.Code)
+	})
+
+	t.Run("should fail to close an order with invalid uuid", func(t *testing.T) {
+		res := executeRequest(r, http.MethodPatch, "/api/order/invalid-uuid/close", nil)
+		assert.Equal(t, http.StatusBadRequest, res.Code)
+	})
+
+	t.Run("should fail to close an order with no payments", func(t *testing.T) {
+		order, _ := seedOrderWithItem(t, db, operator.ID)
+
+		url := fmt.Sprintf("/api/order/%s/close", order.ID)
+		res := executeRequest(r, http.MethodPatch, url, dto.CloseOrderInput{})
+		assert.Equal(t, http.StatusBadRequest, res.Code)
+
+		assertOrderStatus(t, db, order.ID, "ABERTO")
+	})
+
+	t.Run("should fail to add products to a closed order", func(t *testing.T) {
+		order, _ := seedOrderWithItem(t, db, operator.ID)
+		closeOrder(t, r, order.ID, order.TotalPrice)
+
+		payload := dto.AddOrderProduct{
+			Products: []*dto.OrderProductInput{
+				{Name: "Refrigerante", Price: 500, Amount: 1},
+			},
+		}
+
+		url := fmt.Sprintf("/api/order/%s/add/products", order.ID)
+		res := executeRequest(r, http.MethodPost, url, payload)
+		assert.Equal(t, http.StatusBadRequest, res.Code)
+	})
+
+	t.Run("should fail to remove a product from a closed order", func(t *testing.T) {
+		order, item := seedOrderWithItem(t, db, operator.ID)
+		closeOrder(t, r, order.ID, order.TotalPrice)
+
+		url := fmt.Sprintf("/api/order/%s/products/%s", order.ID, item.ID)
+		res := executeRequest(r, http.MethodDelete, url, nil)
+		assert.Equal(t, http.StatusBadRequest, res.Code)
+	})
+
+	t.Run("should fail to update delivery info on a closed order", func(t *testing.T) {
+		order := seedDeliveryOrder(t, db, operator.ID)
+		assert.NoError(t, db.Model(&model.Order{}).Where("id = ?", order.ID).Update("total_price", 1000).Error)
+		closeOrder(t, r, order.ID, 1000)
+
+		payload := map[string]any{
+			"client_name":               "Maria Silva",
+			"client_phone":              "11999999999",
+			"delivery_address_street":   "Rua Nova",
+			"delivery_address_number":   "42",
+			"delivery_address_district": "Centro",
+		}
+
+		url := fmt.Sprintf("/api/order/%s/delivery-info", order.ID)
+		res := executeRequest(r, http.MethodPatch, url, payload)
+		assert.Equal(t, http.StatusBadRequest, res.Code)
+	})
 }
 
 func seedOrder(t *testing.T, db *gorm.DB, operatorID uuid.UUID) *model.Order {
@@ -510,6 +698,23 @@ func seedDeliveryOrder(t *testing.T, db *gorm.DB, operatorID uuid.UUID) *model.O
 	}
 
 	return order
+}
+
+func closeOrder(t *testing.T, r http.Handler, orderID uuid.UUID, amount uint) {
+	t.Helper()
+
+	payload := dto.CloseOrderInput{
+		Payments: []dto.ClosePaymentInput{
+			{Method: "PIX", Amount: amount},
+		},
+	}
+
+	url := fmt.Sprintf("/api/order/%s/close", orderID)
+	res := executeRequest(r, http.MethodPatch, url, payload)
+
+	if res.Code != http.StatusOK {
+		t.Fatalf("failed to close order for test setup: status=%d body=%s", res.Code, res.Body.String())
+	}
 }
 
 func assertOrderStatus(t *testing.T, db *gorm.DB, orderID uuid.UUID, expectedStatus string) {

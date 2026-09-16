@@ -10,6 +10,20 @@ export type OrderItems = {
 	options?: Option[];
 };
 
+export type PaymentMethod =
+	| 'DINHEIRO'
+	| 'CARTAO_CREDITO'
+	| 'CARTAO_DEBITO'
+	| 'PIX';
+
+export type Payment = {
+	id: string;
+	method: PaymentMethod;
+	amount: number;
+	amount_received?: number;
+	change_amount?: number;
+};
+
 export interface Order {
 	id: string;
 	number: number;
@@ -39,6 +53,7 @@ export interface Order {
 	created_at: string;
 	updated_at: string;
 	items: OrderItems[];
+	payments?: Payment[];
 }
 
 export interface Operator {

@@ -59,6 +59,7 @@ func setupTestDB(t *testing.T) (*gorm.DB, func()) {
 		&model.Option{},
 		&model.OrderItem{},
 		&model.OrderItemOption{},
+		&model.Payment{},
 	)
 
 	if err != nil {

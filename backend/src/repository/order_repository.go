@@ -17,6 +17,7 @@ type OrderRepository interface {
 	AddProduct(id uuid.UUID, total uint, subtotal uint, items []model.OrderItem) error
 	GetOrderItemById(orderId uuid.UUID, itemId uuid.UUID) (model.OrderItem, error)
 	RemoveItem(orderId uuid.UUID, itemId uuid.UUID, orderSubtotal uint, orderTotal uint) error
+	Close(orderId uuid.UUID, payments []model.Payment) error
 }
 
 type orderRepository struct {
@@ -48,7 +49,7 @@ func (r *orderRepository) Update(order *model.Order) error {
 
 func (r *orderRepository) List(filters model.OrderFilters) ([]model.Order, error) {
 	var orders []model.Order
-	query := r.db.Model(&model.Order{}).Preload("Items").Preload("Items.Options")
+	query := r.db.Model(&model.Order{}).Preload("Items").Preload("Items.Options").Preload("Payments")
 
 	if filters.TableNumber != 0 {
 		query = query.Where("table_number = ?", filters.TableNumber)
@@ -75,7 +76,7 @@ func (r *orderRepository) List(filters model.OrderFilters) ([]model.Order, error
 
 func (r *orderRepository) GetOrderById(id uuid.UUID) (model.Order, error) {
 	var order model.Order
-	if err := r.db.Preload("Items").Preload("Items.Options").
+	if err := r.db.Preload("Items").Preload("Items.Options").Preload("Payments").
 		First(&order, "id = ?", id).Error; err != nil {
 		if errors.Is(err, gorm.ErrRecordNotFound) {
 			return model.Order{}, model.ErrOrderNotFound
@@ -99,6 +100,28 @@ func (r *orderRepository) AddProduct(id uuid.UUID, total uint, subtotal uint, it
 				"total_price": total,
 				"subtotal":    subtotal,
 			})
+
+		if result.Error != nil {
+			return result.Error
+		}
+
+		if result.RowsAffected == 0 {
+			return model.ErrOrderNotFound
+		}
+
+		return nil
+	})
+}
+
+func (r *orderRepository) Close(orderId uuid.UUID, payments []model.Payment) error {
+	return r.db.Transaction(func(tx *gorm.DB) error {
+		if err := tx.Create(&payments).Error; err != nil {
+			return err
+		}
+
+		result := tx.Model(&model.Order{}).
+			Where("id = ?", orderId).
+			Update("status", "FINALIZADO")
 
 		if result.Error != nil {
 			return result.Error

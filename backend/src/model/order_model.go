@@ -44,7 +44,8 @@ type Order struct {
 	ServiceTax  uint
 
 	// Products json.RawMessage `gorm:"type:jsonb"`
-	Items []OrderItem `gorm:"foreignKey:OrderID"`
+	Items    []OrderItem `gorm:"foreignKey:OrderID"`
+	Payments []Payment   `gorm:"foreignKey:OrderID"`
 }
 
 var (

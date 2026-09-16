@@ -10,6 +10,8 @@ import { queryClient } from '@/config/react-query';
 import { useConfirmation } from '@/hooks/useConfirmation';
 import { cn } from '@/lib/utils';
 
+const ACTIVE_STATUSES = 'ABERTO,CONFIRMADO,EM_PREPARO,PRONTO';
+
 export const Command = () => {
 	const [searchTerm, setSearchTerm] = useState('');
 	const [selectedOrder, setSelectedOrder] = useState<Order | null>(null);
@@ -22,9 +24,9 @@ export const Command = () => {
 	});
 
 	const orders = useQuery({
-		queryKey: ['orders', { type: 'COMANDA', status: 'ABERTO' }],
+		queryKey: ['orders', { type: 'COMANDA', status: ACTIVE_STATUSES }],
 		queryFn: async () =>
-			OrderService.list({ type: 'COMANDA', status: 'ABERTO' }),
+			OrderService.list({ type: 'COMANDA', status: ACTIVE_STATUSES }),
 		refetchInterval: 5000,
 	});
 

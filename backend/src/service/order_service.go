@@ -21,6 +21,7 @@ type OrderService interface {
 	AddProduct(id uuid.UUID, input []*dto.OrderProductInput) error
 	RemoveProduct(orderId uuid.UUID, itemId uuid.UUID) error
 	UpdateDeliveryInfo(orderId uuid.UUID, input dto.UpdateOrderDeliveryInfoInput) error
+	Close(orderId uuid.UUID, input dto.CloseOrderInput) error
 }
 
 type orderService struct {
@@ -35,6 +36,7 @@ func (s *orderService) Create(operatorId uuid.UUID, input dto.CreateOrderInput) 
 	order := &model.Order{
 		Type:     input.Type,
 		Priority: input.Priority,
+		Status:   "CONFIRMADO",
 
 		ClientCPF:   input.ClientCPF,
 		ClientName:  input.ClientName,
@@ -179,6 +181,52 @@ func (s *orderService) Completed(id uuid.UUID) error {
 	return s.repo.Update(order)
 }
 
+func isOrderClosed(status string) bool {
+	return status == "FINALIZADO" || status == "CANCELADO"
+}
+
+func (s *orderService) Close(orderId uuid.UUID, input dto.CloseOrderInput) error {
+	order, err := s.repo.GetOrderById(orderId)
+	if err != nil {
+		return err
+	}
+
+	if isOrderClosed(order.Status) {
+		return model.ErrOrderAlreadyClosed
+	}
+
+	var total uint
+	payments := make([]model.Payment, len(input.Payments))
+
+	for i, p := range input.Payments {
+		total += p.Amount
+
+		payment := model.Payment{
+			OrderID: &orderId,
+			Method:  p.Method,
+			Amount:  p.Amount,
+		}
+
+		if p.Method == "DINHEIRO" {
+			if p.AmountReceived == nil || *p.AmountReceived < p.Amount {
+				return model.ErrInsufficientAmountReceived
+			}
+
+			change := *p.AmountReceived - p.Amount
+			payment.AmountReceived = p.AmountReceived
+			payment.ChangeAmount = &change
+		}
+
+		payments[i] = payment
+	}
+
+	if total != order.TotalPrice {
+		return model.ErrPaymentAmountMismatch
+	}
+
+	return s.repo.Close(orderId, payments)
+}
+
 func (s *orderService) Canceled(id uuid.UUID) error {
 	order := &model.Order{
 		Base:   model.Base{ID: id},
@@ -213,6 +261,17 @@ func toOrderOutput(o model.Order) dto.OrderOutput {
 		}
 	}
 
+	payments := make([]dto.PaymentOutput, len(o.Payments))
+	for j, payment := range o.Payments {
+		payments[j] = dto.PaymentOutput{
+			ID:             payment.ID,
+			Method:         payment.Method,
+			Amount:         payment.Amount,
+			AmountReceived: payment.AmountReceived,
+			ChangeAmount:   payment.ChangeAmount,
+		}
+	}
+
 	output := dto.OrderOutput{
 		ID:       o.ID,
 		Number:   o.Number,
@@ -233,6 +292,7 @@ func toOrderOutput(o model.Order) dto.OrderOutput {
 		DeliveryAddressReference:  o.DeliveryAddressReference,
 
 		Items:       items,
+		Payments:    payments,
 		Subtotal:    o.Subtotal,
 		Discount:    o.Discount,
 		DeliveryTax: o.DeliveryTax,
@@ -287,6 +347,10 @@ func (s *orderService) AddProduct(id uuid.UUID, input []*dto.OrderProductInput) 
 		return err
 	}
 
+	if isOrderClosed(order.Status) {
+		return model.ErrOrderClosed
+	}
+
 	newProductsSubtotal := calcOrderSubtotal(input)
 	items := getOrderItems(input, order.ID)
 
@@ -316,6 +380,10 @@ func (s *orderService) UpdateDeliveryInfo(orderId uuid.UUID, input dto.UpdateOrd
 		return model.ErrOrderWrongType
 	}
 
+	if isOrderClosed(existing.Status) {
+		return model.ErrOrderClosed
+	}
+
 	order := &model.Order{
 		Base: model.Base{ID: orderId},
 
@@ -339,6 +407,10 @@ func (s *orderService) RemoveProduct(orderId uuid.UUID, itemId uuid.UUID) error 
 	order, err := s.repo.GetOrderById(orderId)
 	if err != nil {
 		return err
+	}
+
+	if isOrderClosed(order.Status) {
+		return model.ErrOrderClosed
 	}
 
 	item, err := s.repo.GetOrderItemById(orderId, itemId)

@@ -1,12 +1,14 @@
 import type { APIResponse } from '@/_types/api';
-import type { Order } from '@/_types/order';
+import type { Order, PaymentMethod } from '@/_types/order';
 import { api } from '@/config/axios';
+
+const ACTIVE_DINE_IN_STATUSES = 'ABERTO,CONFIRMADO,EM_PREPARO,PRONTO';
 
 const getOrderByTableNumber = async (tableNumber: string | number) => {
 	const response = await api.get<APIResponse<Order[]>>(`/order/list`, {
 		params: {
 			table_number: tableNumber,
-			status: 'ABERTO',
+			status: ACTIVE_DINE_IN_STATUSES,
 		},
 	});
 
@@ -17,7 +19,7 @@ const getOrderByCommandNumber = async (commandNumber: string | number) => {
 	const response = await api.get<APIResponse<Order[]>>(`/order/list`, {
 		params: {
 			command_number: commandNumber,
-			status: 'ABERTO',
+			status: ACTIVE_DINE_IN_STATUSES,
 		},
 	});
 
@@ -133,6 +135,48 @@ const removeProduct = async (orderId: string, itemId: string) => {
 	return response.data;
 };
 
+export type ClosePaymentInput = {
+	method: PaymentMethod;
+	amount: number;
+	amount_received?: number;
+};
+
+export type CloseOrderInput = {
+	payments: ClosePaymentInput[];
+};
+
+const closeOrder = async (orderId: string, input: CloseOrderInput) => {
+	const response = await api.patch<APIResponse<Order>>(
+		`/order/${orderId}/close`,
+		input,
+	);
+	return response.data;
+};
+
+const STATUS_ENDPOINTS = {
+	CONFIRMADO: 'approve',
+	EM_PREPARO: 'working',
+	PRONTO: 'ready',
+	SAIU_ENTREGA: 'delivery',
+} as const;
+
+export type AdvanceableStatus = keyof typeof STATUS_ENDPOINTS;
+
+const advanceOrderStatus = async (
+	orderId: string,
+	targetStatus: AdvanceableStatus,
+) => {
+	const response = await api.patch(
+		`/order/${orderId}/${STATUS_ENDPOINTS[targetStatus]}`,
+	);
+	return response.data;
+};
+
+const cancelOrder = async (orderId: string) => {
+	const response = await api.patch(`/order/${orderId}/canceled`);
+	return response.data;
+};
+
 export const OrderService = {
 	list,
 	createOrder,
@@ -143,4 +187,7 @@ export const OrderService = {
 	addProducts,
 	removeProduct,
 	updateDeliveryInfo,
+	closeOrder,
+	advanceOrderStatus,
+	cancelOrder,
 };

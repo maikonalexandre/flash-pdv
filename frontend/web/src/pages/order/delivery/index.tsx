@@ -10,16 +10,9 @@ import { OrderView } from '@/components/order-view';
 import { queryClient } from '@/config/react-query';
 import { cn } from '@/lib/utils';
 import { formatDeliveryAddress } from '@/utils/address';
+import { ORDER_STATUS_STYLES } from '@/utils/order-status';
 
 const ACTIVE_STATUSES = 'ABERTO,CONFIRMADO,EM_PREPARO,PRONTO,SAIU_ENTREGA';
-
-const STATUS_STYLES: Record<string, { label: string; dot: string }> = {
-	ABERTO: { label: 'Aberto', dot: 'bg-zinc-400' },
-	CONFIRMADO: { label: 'Confirmado', dot: 'bg-blue-400' },
-	EM_PREPARO: { label: 'Em preparo', dot: 'bg-amber-400' },
-	PRONTO: { label: 'Pronto', dot: 'bg-emerald-400' },
-	SAIU_ENTREGA: { label: 'Saiu p/ entrega', dot: 'bg-orange-500' },
-};
 
 export const Delivery = () => {
 	const [searchTerm, setSearchTerm] = useState('');
@@ -98,7 +91,7 @@ export const Delivery = () => {
 					{filteredOrders?.length ? (
 						filteredOrders.map((order) => {
 							const isSelected = selectedOrder?.id === order.id;
-							const status = STATUS_STYLES[order.status];
+							const status = ORDER_STATUS_STYLES[order.status];
 							const address = formatDeliveryAddress(order);
 
 							return (

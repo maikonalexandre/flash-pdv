@@ -52,6 +52,7 @@ func ConnectDB() (*gorm.DB, error) {
 		&model.Option{},
 		&model.OrderItem{},
 		&model.OrderItemOption{},
+		&model.Payment{},
 	)
 	if err != nil {
 		return nil, err
