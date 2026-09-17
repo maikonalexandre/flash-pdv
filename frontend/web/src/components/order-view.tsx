@@ -186,8 +186,7 @@ export const OrderView = memo(({ order, onOrderUpdated }: OrderViewProps) => {
 					<div className="flex justify-between items-baseline gap-2 min-w-0">
 						<div className="flex items-center gap-1.5 min-w-0">
 							<span className="text-lg font-semibold text-zinc-800 truncate">
-								{order.type === 'COMANDA' &&
-									`Comanda ${order.command_number}`}
+								{order.type === 'COMANDA' && `Comanda ${order.command_number}`}
 								{order.type === 'MESA' && `Mesa ${order.table_number}`}
 								{order.type === 'DELIVERY' &&
 									`Pedido #${order.number}${order.client_name ? ` — ${order.client_name}` : ''}`}
@@ -233,24 +232,17 @@ export const OrderView = memo(({ order, onOrderUpdated }: OrderViewProps) => {
 				</div>
 
 				<div className="mt-2 flex-1 min-h-0 min-w-0 flex flex-col">
-					<p className="flex items-center gap-2 font-medium mb-4 shrink-0">
-						<ClipboardList size={16} className="text-zinc-500" />
-						Itens do pedido
-					</p>
-
 					{order.items?.length ? (
-						<div className="flex-1 min-h-0 overflow-y-auto -mx-1 px-1">
-							<div className="flex items-center gap-2 px-2 text-xs font-medium text-zinc-400 uppercase tracking-wide border-b border-zinc-100 pb-1.5">
-								<span className="flex-1">Produto</span>
-								<span className="w-16 text-center">Qtd.</span>
-								<span className="w-16 text-right">Preço</span>
-								<span className="w-6" />
-							</div>
+						<div className="flex-1 min-h-0 overflow-y-auto rounded-lg bg-zinc-50 p-3">
+							<p className="flex items-center gap-2 font-medium mb-2 shrink-0">
+								<ClipboardList size={16} className="text-zinc-500" />
+								Itens do pedido
+							</p>
 
-							<div className="divide-y divide-zinc-50">
+							<div className="divide-y divide-zinc-200/70">
 								{order.items.map((item) => (
 									<div key={item.id} className="py-2">
-										<div className="flex items-center gap-2 px-2 text-zinc-700">
+										<div className="flex items-center gap-2 text-zinc-700">
 											<span className="flex-1 min-w-0 font-medium truncate">
 												{item.name}
 											</span>
@@ -276,18 +268,9 @@ export const OrderView = memo(({ order, onOrderUpdated }: OrderViewProps) => {
 										{item.options?.map((op) => (
 											<div
 												key={op.id}
-												className="flex items-center gap-2 px-2 text-xs text-zinc-400"
+												className="flex items-center gap-2 pl-1 text-xs text-zinc-400"
 											>
-												<span className="flex-1 min-w-0 pl-4 truncate">
-													- {op.name}
-												</span>
-												<span className="w-16 text-center">
-													{item.amount}x
-												</span>
-												<span className="w-16 text-right">
-													{toDecimalCurrency(op.price)}
-												</span>
-												<span className="w-6" />
+												- {op.name}
 											</div>
 										))}
 									</div>
