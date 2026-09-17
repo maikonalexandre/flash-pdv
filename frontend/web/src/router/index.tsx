@@ -6,12 +6,14 @@ import { Home } from '@/pages/home';
 import { Command } from '@/pages/order/command';
 import { Delivery } from '@/pages/order/delivery';
 import { Table } from '@/pages/order/table';
+import { Ticket } from '@/pages/order/ticket';
 import { Setup } from '@/pages/setup';
 
 const dashboard = [
 	{ path: '/dashboard/table', element: <Table /> },
 	{ path: '/dashboard/command', element: <Command /> },
 	{ path: '/dashboard/delivery', element: <Delivery /> },
+	{ path: '/dashboard/ticket', element: <Ticket /> },
 ];
 
 export const router = createHashRouter([

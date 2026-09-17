@@ -60,7 +60,7 @@ export const list = async ({
 };
 
 type CreateOrderProps = {
-	type: 'MESA' | 'COMANDA' | 'DELIVERY';
+	type: 'MESA' | 'COMANDA' | 'DELIVERY' | 'BALCAO';
 	priority: 'NORMAL';
 	table_number?: number;
 	command_number?: number;
@@ -75,6 +75,7 @@ type CreateOrderProps = {
 	delivery_address_state?: string;
 	delivery_address_postal_code?: string;
 	delivery_address_reference?: string;
+	products?: AddOrderProductInput[];
 };
 
 const createOrder = async (input: CreateOrderProps) => {
