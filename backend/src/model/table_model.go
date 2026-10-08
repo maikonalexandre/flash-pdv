@@ -8,6 +8,7 @@ type Table struct {
 }
 
 var (
-	ErrTableAlreadyExists = errors.New("table already exists")
-	ErrTableNotFound      = errors.New("table not found")
+	ErrTableAlreadyExists  = errors.New("table already exists")
+	ErrTableNotFound       = errors.New("table not found")
+	ErrTableHasActiveOrder = errors.New("table has an active order")
 )

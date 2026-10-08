@@ -4,6 +4,7 @@ import (
 	"flash-pdv/src/dto"
 	"flash-pdv/src/model"
 	"flash-pdv/src/repository"
+	"fmt"
 
 	"github.com/google/uuid"
 )
@@ -25,14 +26,31 @@ type OrderService interface {
 }
 
 type orderService struct {
-	repo repository.OrderRepository
+	repo        repository.OrderRepository
+	productRepo repository.ProductRepository
+	tableRepo   repository.TableRepository
+	commandRepo repository.CommandRepository
 }
 
-func NewOrderService(repo repository.OrderRepository) OrderService {
-	return &orderService{repo: repo}
+func NewOrderService(
+	repo repository.OrderRepository,
+	productRepo repository.ProductRepository,
+	tableRepo repository.TableRepository,
+	commandRepo repository.CommandRepository,
+) OrderService {
+	return &orderService{
+		repo:        repo,
+		productRepo: productRepo,
+		tableRepo:   tableRepo,
+		commandRepo: commandRepo,
+	}
 }
 
 func (s *orderService) Create(operatorId uuid.UUID, input dto.CreateOrderInput) (dto.OrderOutput, error) {
+	if err := s.ensureLocationAvailable(input); err != nil {
+		return dto.OrderOutput{}, err
+	}
+
 	order := &model.Order{
 		Type:     input.Type,
 		Priority: input.Priority,
@@ -68,13 +86,15 @@ func (s *orderService) Create(operatorId uuid.UUID, input dto.CreateOrderInput) 
 		order.DeliveryTax = input.DeliveryTax
 	}
 
-	subtotal := calcOrderSubtotal(input.Products)
-	orderItems := getOrderItems(input.Products, order.ID)
+	orderItems, err := s.buildOrderItems(order.ID, input.Products)
+	if err != nil {
+		return dto.OrderOutput{}, err
+	}
 
 	order.Items = orderItems
 
-	order.Subtotal = subtotal
-	order.TotalPrice = subtotal - order.Discount + order.DeliveryTax + order.ServiceTax
+	order.Subtotal = calcOrderSubtotal(orderItems)
+	order.TotalPrice = calcOrderTotal(order.Subtotal, order.Discount, order.DeliveryTax, order.ServiceTax)
 
 	if err := s.repo.Create(order); err != nil {
 		return dto.OrderOutput{}, err
@@ -83,57 +103,158 @@ func (s *orderService) Create(operatorId uuid.UUID, input dto.CreateOrderInput) 
 	return toOrderOutput(*order), nil
 }
 
-func calcOrderSubtotal(products []*dto.OrderProductInput) uint {
-	var subtotal uint = 0
-
-	for _, p := range products {
-		var modifiersTotalValue uint = 0
-
-		for _, op := range p.Options {
-			modifiersTotalValue += op.Price
+// ensureLocationAvailable garante que a mesa/comanda existe e não tem outro pedido ativo
+func (s *orderService) ensureLocationAvailable(input dto.CreateOrderInput) error {
+	switch input.Type {
+	case "MESA":
+		if _, err := s.tableRepo.GetTableByNumber(*input.TableNumber); err != nil {
+			return err
 		}
 
-		subtotal += (modifiersTotalValue * p.Amount) + (p.Price * p.Amount)
+		hasActiveOrder, err := s.repo.HasActiveOrder(model.OrderFilters{TableNumber: *input.TableNumber})
+		if err != nil {
+			return err
+		}
+
+		if hasActiveOrder {
+			return model.ErrTableHasActiveOrder
+		}
+
+	case "COMANDA":
+		if _, err := s.commandRepo.GetCommandByNumber(*input.CommandNumber); err != nil {
+			return err
+		}
+
+		hasActiveOrder, err := s.repo.HasActiveOrder(model.OrderFilters{CommandNumber: *input.CommandNumber})
+		if err != nil {
+			return err
+		}
+
+		if hasActiveOrder {
+			return model.ErrCommandHasActiveOrder
+		}
+	}
+
+	return nil
+}
+
+func calcOrderSubtotal(items []model.OrderItem) uint {
+	var subtotal uint = 0
+
+	for _, item := range items {
+		subtotal += item.TotalPrice
 	}
 
 	return subtotal
 }
 
-func getOrderItems(products []*dto.OrderProductInput, orderId uuid.UUID) []model.OrderItem {
-	var orderItems = make([]model.OrderItem, len(products))
+// calcOrderTotal limita o total a zero quando o desconto é maior que o valor do pedido
+func calcOrderTotal(subtotal, discount, deliveryTax, serviceTax uint) uint {
+	gross := subtotal + deliveryTax + serviceTax
 
-	for i, p := range products {
-		orderItems[i] = model.OrderItem{
-			OrderID:     &orderId,
-			Name:        p.Name,
-			ProductID:   p.ID,
-			Amount:      p.Amount,
-			UnitPrice:   p.Price,
-			TotalPrice:  p.Amount * p.Price,
-			Notes:       p.Notes,
-			Description: p.Description,
-		}
-
-		options := getOrderItemsOptions(p.Options, orderItems[i].ID)
-		orderItems[i].Options = options
+	if discount >= gross {
+		return 0
 	}
 
-	return orderItems
+	return gross - discount
 }
 
-func getOrderItemsOptions(modifierOptions []*dto.OrderModifiersOptions, orderItemID uuid.UUID) []model.OrderItemOption {
-	options := []model.OrderItemOption{}
-
-	for _, op := range modifierOptions {
-		options = append(options, model.OrderItemOption{
-			OptionID:    op.ID,
-			Name:        op.Name,
-			Price:       op.Price,
-			OrderItemID: orderItemID,
-		})
+// buildOrderItems monta os itens com nome, descrição e preços do cadastro do produto,
+// ignorando qualquer valor enviado pelo cliente
+func (s *orderService) buildOrderItems(orderId uuid.UUID, products []*dto.OrderProductInput) ([]model.OrderItem, error) {
+	if len(products) == 0 {
+		return []model.OrderItem{}, nil
 	}
 
-	return options
+	ids := make([]uuid.UUID, len(products))
+	for i, p := range products {
+		ids[i] = p.ID
+	}
+
+	found, err := s.productRepo.FindManyByIds(ids)
+	if err != nil {
+		return nil, err
+	}
+
+	productsById := make(map[uuid.UUID]model.Product, len(found))
+	for _, p := range found {
+		productsById[p.ID] = p
+	}
+
+	orderItems := make([]model.OrderItem, len(products))
+
+	for i, p := range products {
+		product, ok := productsById[p.ID]
+		if !ok {
+			return nil, model.ErrProductNotFound
+		}
+
+		options, err := getOrderItemsOptions(product, p.Options)
+		if err != nil {
+			return nil, err
+		}
+
+		var optionsTotal uint = 0
+		for _, op := range options {
+			optionsTotal += op.Price
+		}
+
+		productId := product.ID
+
+		orderItems[i] = model.OrderItem{
+			OrderID:     &orderId,
+			Name:        product.Name,
+			Description: product.Description,
+			ProductID:   &productId,
+			Amount:      p.Amount,
+			UnitPrice:   product.Price,
+			TotalPrice:  p.Amount * (product.Price + optionsTotal),
+			Notes:       p.Notes,
+			Options:     options,
+		}
+	}
+
+	return orderItems, nil
+}
+
+// getOrderItemsOptions valida que cada opção pertence a um grupo do produto e que
+// a quantidade escolhida em cada grupo respeita min_selections e max_selections
+func getOrderItemsOptions(product model.Product, selected []*dto.OrderModifiersOptions) ([]model.OrderItemOption, error) {
+	productOptions := make(map[uuid.UUID]model.Option)
+	for _, group := range product.ModifiersGroups {
+		for _, op := range group.Options {
+			productOptions[op.ID] = op
+		}
+	}
+
+	selectedByGroup := make(map[uuid.UUID]uint)
+	options := make([]model.OrderItemOption, len(selected))
+
+	for i, sel := range selected {
+		op, ok := productOptions[sel.ID]
+		if !ok {
+			return nil, model.ErrOptionNotInProduct
+		}
+
+		selectedByGroup[*op.ModifiersGroupID]++
+
+		optionId := op.ID
+		options[i] = model.OrderItemOption{
+			OptionID: &optionId,
+			Name:     op.Name,
+			Price:    op.Price,
+		}
+	}
+
+	for _, group := range product.ModifiersGroups {
+		count := selectedByGroup[group.ID]
+
+		if count < group.MinSelections || count > group.MaxSelections {
+			return nil, fmt.Errorf("%w: %s", model.ErrInvalidModifiersSelection, group.Name)
+		}
+	}
+
+	return options, nil
 }
 
 func (s *orderService) Approve(id uuid.UUID) error {
@@ -251,13 +372,14 @@ func toOrderOutput(o model.Order) dto.OrderOutput {
 		}
 
 		items[j] = dto.OrderItemOutput{
-			ID:         item.ID,
-			Name:       item.Name,
-			Amount:     item.Amount,
-			UnitPrice:  item.UnitPrice,
-			TotalPrice: item.TotalPrice,
-			Notes:      item.Notes,
-			Options:    options,
+			ID:          item.ID,
+			Name:        item.Name,
+			Description: item.Description,
+			Amount:      item.Amount,
+			UnitPrice:   item.UnitPrice,
+			TotalPrice:  item.TotalPrice,
+			Notes:       item.Notes,
+			Options:     options,
 		}
 	}
 
@@ -351,11 +473,13 @@ func (s *orderService) AddProduct(id uuid.UUID, input []*dto.OrderProductInput) 
 		return model.ErrOrderClosed
 	}
 
-	newProductsSubtotal := calcOrderSubtotal(input)
-	items := getOrderItems(input, order.ID)
+	items, err := s.buildOrderItems(order.ID, input)
+	if err != nil {
+		return err
+	}
 
-	subtotal := order.Subtotal + newProductsSubtotal
-	total := subtotal - order.Discount + order.DeliveryTax + order.ServiceTax
+	subtotal := order.Subtotal + calcOrderSubtotal(items)
+	total := calcOrderTotal(subtotal, order.Discount, order.DeliveryTax, order.ServiceTax)
 
 	return s.repo.AddProduct(order.ID, total, subtotal, items)
 }
@@ -419,7 +543,7 @@ func (s *orderService) RemoveProduct(orderId uuid.UUID, itemId uuid.UUID) error 
 	}
 
 	subtotal := order.Subtotal - itemContribution(item)
-	total := subtotal - order.Discount + order.DeliveryTax + order.ServiceTax
+	total := calcOrderTotal(subtotal, order.Discount, order.DeliveryTax, order.ServiceTax)
 
 	return s.repo.RemoveItem(orderId, itemId, subtotal, total)
 }

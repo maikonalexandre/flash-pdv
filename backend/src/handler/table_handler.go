@@ -95,6 +95,9 @@ func (h *TableHandler) Delete(w http.ResponseWriter, r *http.Request) {
 		case errors.Is(err, model.ErrTableNotFound):
 			respondWithError(w, http.StatusNotFound, err.Error(), nil)
 			return
+		case errors.Is(err, model.ErrTableHasActiveOrder):
+			respondWithError(w, http.StatusConflict, err.Error(), nil)
+			return
 		default:
 			respondWithError(w, http.StatusInternalServerError, err.Error(), nil)
 			return

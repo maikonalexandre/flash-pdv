@@ -49,8 +49,21 @@ func (h *OrderHandler) Create(w http.ResponseWriter, r *http.Request) {
 
 	order, err := h.service.Create(claims.OperatorID, input)
 	if err != nil {
-		respondWithError(w, http.StatusInternalServerError, err.Error(), nil)
-		return
+		switch {
+		case errors.Is(err, model.ErrTableNotFound),
+			errors.Is(err, model.ErrCommandNotFound),
+			errors.Is(err, model.ErrProductNotFound),
+			errors.Is(err, model.ErrOptionNotInProduct),
+			errors.Is(err, model.ErrInvalidModifiersSelection):
+			respondWithError(w, http.StatusBadRequest, err.Error(), nil)
+			return
+		case errors.Is(err, model.ErrTableHasActiveOrder), errors.Is(err, model.ErrCommandHasActiveOrder):
+			respondWithError(w, http.StatusConflict, err.Error(), nil)
+			return
+		default:
+			respondWithError(w, http.StatusInternalServerError, err.Error(), nil)
+			return
+		}
 	}
 
 	respondWithJSON(w, http.StatusCreated, APIResponse{
@@ -425,7 +438,10 @@ func (h *OrderHandler) AddProducts(w http.ResponseWriter, r *http.Request) {
 		case errors.Is(err, model.ErrOrderNotFound):
 			respondWithError(w, http.StatusNotFound, err.Error(), nil)
 			return
-		case errors.Is(err, model.ErrOrderClosed):
+		case errors.Is(err, model.ErrOrderClosed),
+			errors.Is(err, model.ErrProductNotFound),
+			errors.Is(err, model.ErrOptionNotInProduct),
+			errors.Is(err, model.ErrInvalidModifiersSelection):
 			respondWithError(w, http.StatusBadRequest, err.Error(), nil)
 			return
 		default:

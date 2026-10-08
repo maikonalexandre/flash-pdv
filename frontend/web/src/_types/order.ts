@@ -3,6 +3,7 @@ import type { Option } from './product';
 export type OrderItems = {
 	id: string;
 	name: string;
+	description?: string;
 	amount: number;
 	unit_price: number;
 	total_price: number;
@@ -31,8 +32,6 @@ export interface Order {
 	origin: string;
 	type: string;
 	priority: string;
-	operator_id: string;
-	operator: Operator;
 	client_cpf?: string;
 	client_name?: string;
 	client_phone?: string;
@@ -54,13 +53,4 @@ export interface Order {
 	updated_at: string;
 	items: OrderItems[];
 	payments?: Payment[];
-}
-
-export interface Operator {
-	id: string;
-	created_at: string;
-	updated_at: string;
-	name: string;
-	login: string;
-	role: string;
 }

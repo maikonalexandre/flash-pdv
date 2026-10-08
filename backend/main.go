@@ -2,7 +2,6 @@ package main
 
 import (
 	"flash-pdv/src/config"
-	"flash-pdv/src/decorator"
 	"flash-pdv/src/handler"
 	"flash-pdv/src/repository"
 	"flash-pdv/src/service"
@@ -60,8 +59,6 @@ func main() {
 		},
 	}))
 
-	uow := repository.NewUnitOfWork(db)
-
 	operatorRepository := repository.NewOperatorRepository(db)
 	operatorService := service.NewOperatorService(operatorRepository)
 	operatorHandler := handler.NewOperatorHandler(operatorService)
@@ -70,27 +67,24 @@ func main() {
 	authHandler := handler.NewAuthHandler(authService)
 
 	orderRepository := repository.NewOrderRepository(db)
-	orderService := service.NewOrderService(orderRepository)
+	tableRepository := repository.NewTableRepository(db)
+	commandRepository := repository.NewCommandRepository(db)
+	categoryRepository := repository.NewCategoryRepository(db)
+	productRepository := repository.NewProductRepository(db)
+
+	orderService := service.NewOrderService(orderRepository, productRepository, tableRepository, commandRepository)
 	orderHandler := handler.NewOrderHandler(orderService)
 
-	tableRepository := repository.NewTableRepository(db)
-	tableService := service.NewTableService(tableRepository)
+	tableService := service.NewTableService(tableRepository, orderRepository)
 	tableHandler := handler.NewTableHandler(tableService)
 
-	commandRepository := repository.NewCommandRepository(db)
-	commandService := service.NewCommandService(commandRepository)
+	commandService := service.NewCommandService(commandRepository, orderRepository)
 	commandHandler := handler.NewCommandHandler(commandService)
 
-	modifiersGroupRepository := repository.NewModifiersGroupRepository(db)
-	optionRepository := repository.NewOptionRepository(db)
-
-	categoryRepository := repository.NewCategoryRepository(db)
 	categoryService := service.NewCategoryService(categoryRepository)
 	categoryHandler := handler.NewCategoryHandler(categoryService)
 
-	productRepository := repository.NewProductRepository(db)
-	pureProductService := service.NewProductService(productRepository, modifiersGroupRepository, optionRepository, categoryRepository)
-	productService := decorator.NewProductTransactionDecorator(pureProductService, uow)
+	productService := service.NewProductService(productRepository, categoryRepository)
 	productHandler := handler.NewProductHandler(productService)
 
 	r.Route("/api", func(r chi.Router) {

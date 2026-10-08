@@ -16,11 +16,12 @@ type TableService interface {
 }
 
 type tableService struct {
-	repo repository.TableRepository
+	repo      repository.TableRepository
+	orderRepo repository.OrderRepository
 }
 
-func NewTableService(repo repository.TableRepository) TableService {
-	return &tableService{repo: repo}
+func NewTableService(repo repository.TableRepository, orderRepo repository.OrderRepository) TableService {
+	return &tableService{repo: repo, orderRepo: orderRepo}
 }
 
 func (s *tableService) Create(input dto.CreateTableInput) error {
@@ -64,6 +65,20 @@ func (s *tableService) FindAll() ([]dto.TableOutput, error) {
 }
 
 func (s *tableService) Delete(id string) error {
+	table, err := s.repo.GetTableById(id)
+	if err != nil {
+		return err
+	}
+
+	hasActiveOrder, err := s.orderRepo.HasActiveOrder(model.OrderFilters{TableNumber: table.Number})
+	if err != nil {
+		return err
+	}
+
+	if hasActiveOrder {
+		return model.ErrTableHasActiveOrder
+	}
+
 	return s.repo.Delete(id)
 }
 

@@ -20,7 +20,7 @@ func TestCommand_E2E(t *testing.T) {
 	defer cleanup()
 
 	repo := repository.NewCommandRepository(db)
-	svc := service.NewCommandService(repo)
+	svc := service.NewCommandService(repo, repository.NewOrderRepository(db))
 
 	commandHandler := handler.NewCommandHandler(svc)
 
@@ -128,6 +128,48 @@ func TestCommand_E2E(t *testing.T) {
 		var count int64
 		db.Model(&model.Command{}).Where("id = ?", input.ID).Count(&count)
 		assert.Equal(t, int64(1), count)
+	})
+
+	t.Run("should fail when delete a command with an active order", func(t *testing.T) {
+		command := &model.Command{Number: 40}
+		assert.NoError(t, db.Create(command).Error)
+
+		operator := seedOperator(t, db, "command_active")
+		number := command.Number
+		order := &model.Order{
+			Type:          "COMANDA",
+			Status:        "EM_PREPARO",
+			CommandNumber: &number,
+			OperatorID:    &operator.ID,
+		}
+		assert.NoError(t, db.Create(order).Error)
+
+		url := fmt.Sprintf("/api/command/%s", command.ID)
+		res := executeRequest(r, http.MethodDelete, url, nil)
+		assert.Equal(t, http.StatusConflict, res.Code)
+
+		var count int64
+		db.Model(&model.Command{}).Where("id = ?", command.ID).Count(&count)
+		assert.Equal(t, int64(1), count)
+	})
+
+	t.Run("should delete a command whose orders are all closed", func(t *testing.T) {
+		command := &model.Command{Number: 41}
+		assert.NoError(t, db.Create(command).Error)
+
+		operator := seedOperator(t, db, "command_closed")
+		number := command.Number
+		order := &model.Order{
+			Type:          "COMANDA",
+			Status:        "FINALIZADO",
+			CommandNumber: &number,
+			OperatorID:    &operator.ID,
+		}
+		assert.NoError(t, db.Create(order).Error)
+
+		url := fmt.Sprintf("/api/command/%s", command.ID)
+		res := executeRequest(r, http.MethodDelete, url, nil)
+		assert.Equal(t, http.StatusNoContent, res.Code)
 	})
 
 	t.Run("should fail when delete a command with invalid uuid", func(t *testing.T) {

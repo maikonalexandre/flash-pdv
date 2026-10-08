@@ -14,14 +14,12 @@ type ProductService interface {
 }
 
 type productService struct {
-	repo               repository.ProductRepository
-	modifiersGroupRepo repository.ModifiersGroupRepository
-	optionRepo         repository.OptionRepository
-	categoryRepo       repository.CategoryRepository
+	repo         repository.ProductRepository
+	categoryRepo repository.CategoryRepository
 }
 
-func NewProductService(repo repository.ProductRepository, modifiersGroupRepo repository.ModifiersGroupRepository, optionRepo repository.OptionRepository, categoryRepo repository.CategoryRepository) ProductService {
-	return &productService{repo: repo, modifiersGroupRepo: modifiersGroupRepo, optionRepo: optionRepo, categoryRepo: categoryRepo}
+func NewProductService(repo repository.ProductRepository, categoryRepo repository.CategoryRepository) ProductService {
+	return &productService{repo: repo, categoryRepo: categoryRepo}
 }
 
 func (s *productService) Create(input dto.CreateProductInput) error {
@@ -42,50 +40,37 @@ func (s *productService) Create(input dto.CreateProductInput) error {
 		categories = response
 	}
 
-	product := &model.Product{
-		Name:        input.Name,
-		Description: input.Description,
-		Price:       input.Price,
-		Categories:  categories,
-	}
+	modifiersGroups := make([]model.ModifiersGroup, len(input.Modifiers))
 
-	err := s.repo.Create(product)
-	if err != nil {
-		return err
-	}
+	for i, m := range input.Modifiers {
+		options := make([]model.Option, len(m.Options))
 
-	if input.Modifiers != nil {
-		for _, m := range input.Modifiers {
-			modifierGroup := &model.ModifiersGroup{
-				Name:          m.Name,
-				Type:          m.Type,
-				MinSelections: m.MinSelections,
-				MaxSelections: m.MaxSelections,
-				ProductID:     &product.ID,
+		for k, op := range m.Options {
+			options[k] = model.Option{
+				Name:  op.Name,
+				Price: op.Price,
 			}
+		}
 
-			err := s.modifiersGroupRepo.Create(modifierGroup)
-			if err != nil {
-				return err
-			}
-
-			for _, op := range m.Options {
-				option := &model.Option{
-					Name:             op.Name,
-					Price:            op.Price,
-					ModifiersGroupID: &modifierGroup.ID,
-				}
-
-				err := s.optionRepo.Create(option)
-				if err != nil {
-					return err
-				}
-			}
-
+		modifiersGroups[i] = model.ModifiersGroup{
+			Name:          m.Name,
+			Type:          m.Type,
+			MinSelections: m.MinSelections,
+			MaxSelections: m.MaxSelections,
+			Options:       options,
 		}
 	}
 
-	return nil
+	product := &model.Product{
+		Name:            input.Name,
+		Description:     input.Description,
+		Price:           input.Price,
+		Categories:      categories,
+		ModifiersGroups: modifiersGroups,
+	}
+
+	// GORM persiste produto, grupos de modificadores e opções em uma única transação
+	return s.repo.Create(product)
 }
 
 func (s *productService) Delete(id string) error {
@@ -117,7 +102,7 @@ func (s *productService) List(filters model.ProductFilters) ([]dto.ProductOutput
 			modifiersGroup[k] = dto.ModifiersGroupOutput{
 				Name:          m.Name,
 				Type:          m.Type,
-				MinSelections: m.MaxSelections,
+				MinSelections: m.MinSelections,
 				MaxSelections: m.MaxSelections,
 				Options:       options,
 			}

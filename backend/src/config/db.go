@@ -17,18 +17,6 @@ func ConnectDB() (*gorm.DB, error) {
 	port := os.Getenv("DB_PORT")
 	name := os.Getenv("DB_NAME")
 
-	// Maria db --------------------------------------------------------------------------------
-	// dsn := fmt.Sprintf("%s:%s@tcp(%s:%s)/%s?charset=utf8mb4&parseTime=True&loc=Local",
-	// 	user, pass, host, port, name,
-	// )
-
-	// db, err := gorm.Open(mysql.Open(dsn), &gorm.Config{})
-	// if err != nil {
-	// 	return nil, err
-	// }
-	//
-	// --------------------------------------------------------------------------------------------
-
 	dsn := fmt.Sprintf("host=%s user=%s password=%s dbname=%s port=%s sslmode=disable TimeZone=America/Sao_Paulo",
 		host, user, pass, name, port,
 	)
@@ -92,45 +80,3 @@ func Seed(db *gorm.DB) error {
 
 	return nil
 }
-
-// Sqlite --------------------------------------------------------------------------------
-// package config
-
-// import (
-// 	"flash-pdv/src/model"
-// 	"os"
-// 	"path/filepath"
-
-// 	"github.com/glebarez/sqlite"
-// 	"gorm.io/gorm"
-// )
-
-// func ConnectDB() (*gorm.DB, error) {
-// 	configDir, err := os.UserConfigDir()
-// 	if err != nil {
-// 		return nil, err
-// 	}
-
-// 	appDir := filepath.Join(configDir, "flash-pdv")
-// 	dbFolder := filepath.Join(appDir, "db")
-// 	dbPath := filepath.Join(dbFolder, "pdv.db")
-
-// 	if _, err := os.Stat(dbFolder); os.IsNotExist(err) {
-// 		err := os.MkdirAll(dbFolder, os.ModePerm)
-// 		if err != nil {
-// 			return nil, err
-// 		}
-// 	}
-
-// 	db, err := gorm.Open(sqlite.Open(dbPath), &gorm.Config{})
-// 	if err != nil {
-// 		return nil, err
-// 	}
-
-// 	err = db.AutoMigrate(&model.Table{})
-// 	if err != nil {
-// 		return nil, err
-// 	}
-
-// 	return db, nil
-// }

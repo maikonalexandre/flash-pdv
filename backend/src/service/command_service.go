@@ -16,11 +16,12 @@ type CommandService interface {
 }
 
 type commandService struct {
-	repo repository.CommandRepository
+	repo      repository.CommandRepository
+	orderRepo repository.OrderRepository
 }
 
-func NewCommandService(repo repository.CommandRepository) CommandService {
-	return &commandService{repo: repo}
+func NewCommandService(repo repository.CommandRepository, orderRepo repository.OrderRepository) CommandService {
+	return &commandService{repo: repo, orderRepo: orderRepo}
 }
 
 func (s *commandService) Create(input dto.CreateCommandInput) error {
@@ -64,6 +65,20 @@ func (s *commandService) FindAll() ([]dto.CommandOutput, error) {
 }
 
 func (s *commandService) Delete(id string) error {
+	command, err := s.repo.GetCommandById(id)
+	if err != nil {
+		return err
+	}
+
+	hasActiveOrder, err := s.orderRepo.HasActiveOrder(model.OrderFilters{CommandNumber: command.Number})
+	if err != nil {
+		return err
+	}
+
+	if hasActiveOrder {
+		return model.ErrCommandHasActiveOrder
+	}
+
 	return s.repo.Delete(id)
 }
 

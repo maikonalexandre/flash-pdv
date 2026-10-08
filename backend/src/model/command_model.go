@@ -8,6 +8,7 @@ type Command struct {
 }
 
 var (
-	ErrCommandAlreadyExists = errors.New("command already exists")
-	ErrCommandNotFound      = errors.New("command not found")
+	ErrCommandAlreadyExists  = errors.New("command already exists")
+	ErrCommandNotFound       = errors.New("command not found")
+	ErrCommandHasActiveOrder = errors.New("command has an active order")
 )

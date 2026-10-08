@@ -1,6 +1,10 @@
 package model
 
-import "github.com/google/uuid"
+import (
+	"errors"
+
+	"github.com/google/uuid"
+)
 
 type ModifiersGroup struct {
 	Base
@@ -14,3 +18,8 @@ type ModifiersGroup struct {
 
 	Options []Option `gorm:"foreignKey:ModifiersGroupID;constraint:OnUpdate:CASCADE,OnDelete:CASCADE;"`
 }
+
+var (
+	ErrOptionNotInProduct        = errors.New("option does not belong to the product")
+	ErrInvalidModifiersSelection = errors.New("number of selected options is out of the modifiers group limits")
+)

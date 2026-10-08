@@ -88,3 +88,20 @@ func executeRequest(handler http.Handler, method, path string, body any) *httpte
 	handler.ServeHTTP(rr, req)
 	return rr
 }
+
+func seedOperator(t *testing.T, db *gorm.DB, login string) *model.Operator {
+	t.Helper()
+
+	operator := &model.Operator{
+		Name:  login,
+		Login: login,
+		Pin:   "0000",
+		Role:  "PADRAO",
+	}
+
+	if err := db.Create(operator).Error; err != nil {
+		t.Fatalf("❌ error: %v", err)
+	}
+
+	return operator
+}

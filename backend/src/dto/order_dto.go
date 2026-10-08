@@ -7,19 +7,14 @@ import (
 )
 
 type OrderModifiersOptions struct {
-	ID    *uuid.UUID `json:"id"`
-	Price uint       `json:"price" validate:"required"`
-	Name  string     `json:"name" validate:"required"`
+	ID uuid.UUID `json:"id" validate:"required"`
 }
 
 type OrderProductInput struct {
-	ID   *uuid.UUID `json:"id"`
-	Name string     `json:"name" validate:"required"`
+	ID uuid.UUID `json:"id" validate:"required"`
 
-	Price       uint   `json:"price" validate:"required"`
-	Amount      uint   `json:"amount" validate:"required,min=1"`
-	Description string `json:"description"`
-	Notes       string `json:"notes"`
+	Amount uint   `json:"amount" validate:"required,min=1"`
+	Notes  string `json:"notes"`
 
 	Options []*OrderModifiersOptions `json:"options" validate:"dive"`
 }
@@ -44,8 +39,7 @@ type CreateOrderInput struct {
 	DeliveryAddressPostalCode string `json:"delivery_address_postal_code" validate:"omitempty,len=8"`
 	DeliveryAddressReference  string `json:"delivery_address_reference" validate:"omitempty,max=255"`
 
-	ExternalId string               `json:"external_id" validate:"omitempty,max=100"`
-	Products   []*OrderProductInput `json:"products" validate:"dive"`
+	Products []*OrderProductInput `json:"products" validate:"dive"`
 
 	Discount    uint `json:"discount"`
 	DeliveryTax uint `json:"delivery_tax"`
@@ -62,7 +56,8 @@ type OrderItemOptionOutput struct {
 type OrderItemOutput struct {
 	ID uuid.UUID `json:"id"`
 
-	Name string `json:"name"`
+	Name        string `json:"name"`
+	Description string `json:"description"`
 
 	Amount     uint `json:"amount"`
 	UnitPrice  uint `json:"unit_price"`
@@ -81,9 +76,6 @@ type OrderOutput struct {
 	Origin   string `json:"origin"`
 	Type     string `json:"type"`
 	Priority string `json:"priority"`
-
-	OperatorID string         `json:"operator_id"`
-	Operator   OperatorOutput `json:"operator"`
 
 	ClientCPF   string `json:"client_cpf,omitempty"`
 	ClientName  string `json:"client_name,omitempty"`
@@ -131,7 +123,7 @@ type ClosePaymentInput struct {
 }
 
 type CloseOrderInput struct {
-	Payments []ClosePaymentInput `json:"payments" validate:"required,min=1,dive"`
+	Payments []ClosePaymentInput `json:"payments" validate:"dive"`
 }
 
 type PaymentOutput struct {

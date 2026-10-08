@@ -3,11 +3,13 @@ import type { Order } from "../_types/order";
 import { api } from "../config/axios";
 import type { OrderProduct } from "../store/order-store";
 
+const ACTIVE_DINE_IN_STATUSES = "ABERTO,CONFIRMADO,EM_PREPARO,PRONTO";
+
 export const getOrderByTableNumber = async (tableNumber: string | number) => {
   const response = await api.get<APIResponse<Order[]>>(`/order/list`, {
     params: {
       table_number: tableNumber,
-      status: "CONFIRMADO",
+      status: ACTIVE_DINE_IN_STATUSES,
     },
   });
 
@@ -20,7 +22,7 @@ export const getOrderByCommandNumber = async (
   const response = await api.get<APIResponse<Order[]>>(`/order/list`, {
     params: {
       command_number: commandNumber,
-      status: "CONFIRMADO",
+      status: ACTIVE_DINE_IN_STATUSES,
     },
   });
 

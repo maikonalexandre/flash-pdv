@@ -14,6 +14,7 @@ type OrderRepository interface {
 	Update(order *model.Order) error
 	GetOrderById(id uuid.UUID) (model.Order, error)
 	List(filters model.OrderFilters) ([]model.Order, error)
+	HasActiveOrder(filters model.OrderFilters) (bool, error)
 	AddProduct(id uuid.UUID, total uint, subtotal uint, items []model.OrderItem) error
 	GetOrderItemById(orderId uuid.UUID, itemId uuid.UUID) (model.OrderItem, error)
 	RemoveItem(orderId uuid.UUID, itemId uuid.UUID, orderSubtotal uint, orderTotal uint) error
@@ -74,6 +75,25 @@ func (r *orderRepository) List(filters model.OrderFilters) ([]model.Order, error
 	return orders, nil
 }
 
+func (r *orderRepository) HasActiveOrder(filters model.OrderFilters) (bool, error) {
+	var count int64
+	query := r.db.Model(&model.Order{}).Where("status NOT IN ?", []string{"FINALIZADO", "CANCELADO"})
+
+	if filters.TableNumber != 0 {
+		query = query.Where("table_number = ?", filters.TableNumber)
+	}
+
+	if filters.CommandNumber != 0 {
+		query = query.Where("command_number = ?", filters.CommandNumber)
+	}
+
+	if err := query.Count(&count).Error; err != nil {
+		return false, err
+	}
+
+	return count > 0, nil
+}
+
 func (r *orderRepository) GetOrderById(id uuid.UUID) (model.Order, error) {
 	var order model.Order
 	if err := r.db.Preload("Items").Preload("Items.Options").Preload("Payments").
@@ -115,8 +135,11 @@ func (r *orderRepository) AddProduct(id uuid.UUID, total uint, subtotal uint, it
 
 func (r *orderRepository) Close(orderId uuid.UUID, payments []model.Payment) error {
 	return r.db.Transaction(func(tx *gorm.DB) error {
-		if err := tx.Create(&payments).Error; err != nil {
-			return err
+		// pedido com total zero fecha sem pagamentos, e o GORM recusa Create de slice vazio
+		if len(payments) > 0 {
+			if err := tx.Create(&payments).Error; err != nil {
+				return err
+			}
 		}
 
 		result := tx.Model(&model.Order{}).

@@ -3,6 +3,7 @@ package repository
 import (
 	"flash-pdv/src/model"
 
+	"github.com/google/uuid"
 	"gorm.io/gorm"
 )
 
@@ -12,6 +13,7 @@ type ProductRepository interface {
 	// Update(product *model.Product) error
 	// FindAll() ([]*model.Product, error)
 	List(filters model.ProductFilters) ([]model.Product, error)
+	FindManyByIds(ids []uuid.UUID) ([]model.Product, error)
 }
 
 type productRepository struct {
@@ -77,4 +79,18 @@ func (r *productRepository) List(filters model.ProductFilters) ([]model.Product,
 
 	err := query.Find(&products).Error
 	return products, err
+}
+
+func (r *productRepository) FindManyByIds(ids []uuid.UUID) ([]model.Product, error) {
+	var products []model.Product
+
+	err := r.db.Preload("ModifiersGroups.Options").
+		Where("id IN ?", ids).
+		Find(&products).Error
+
+	if err != nil {
+		return nil, err
+	}
+
+	return products, nil
 }

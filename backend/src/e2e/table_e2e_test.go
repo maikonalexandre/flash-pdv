@@ -20,7 +20,7 @@ func TestTable_E2E(t *testing.T) {
 	defer cleanup()
 
 	repo := repository.NewTableRepository(db)
-	svc := service.NewTableService(repo)
+	svc := service.NewTableService(repo, repository.NewOrderRepository(db))
 
 	tableHandler := handler.NewTableHandler(svc)
 
@@ -128,6 +128,48 @@ func TestTable_E2E(t *testing.T) {
 		var count int64
 		db.Model(&model.Table{}).Where("id = ?", input.ID).Count(&count)
 		assert.Equal(t, int64(1), count)
+	})
+
+	t.Run("should fail when delete a table with an active order", func(t *testing.T) {
+		table := &model.Table{Number: 40}
+		assert.NoError(t, db.Create(table).Error)
+
+		operator := seedOperator(t, db, "table_active")
+		number := table.Number
+		order := &model.Order{
+			Type:        "MESA",
+			Status:      "EM_PREPARO",
+			TableNumber: &number,
+			OperatorID:  &operator.ID,
+		}
+		assert.NoError(t, db.Create(order).Error)
+
+		url := fmt.Sprintf("/api/table/%s", table.ID)
+		res := executeRequest(r, http.MethodDelete, url, nil)
+		assert.Equal(t, http.StatusConflict, res.Code)
+
+		var count int64
+		db.Model(&model.Table{}).Where("id = ?", table.ID).Count(&count)
+		assert.Equal(t, int64(1), count)
+	})
+
+	t.Run("should delete a table whose orders are all closed", func(t *testing.T) {
+		table := &model.Table{Number: 41}
+		assert.NoError(t, db.Create(table).Error)
+
+		operator := seedOperator(t, db, "table_closed")
+		number := table.Number
+		order := &model.Order{
+			Type:        "MESA",
+			Status:      "FINALIZADO",
+			TableNumber: &number,
+			OperatorID:  &operator.ID,
+		}
+		assert.NoError(t, db.Create(order).Error)
+
+		url := fmt.Sprintf("/api/table/%s", table.ID)
+		res := executeRequest(r, http.MethodDelete, url, nil)
+		assert.Equal(t, http.StatusNoContent, res.Code)
 	})
 
 	t.Run("should fail when delete a table with invalid uuid", func(t *testing.T) {

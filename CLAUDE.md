@@ -69,9 +69,8 @@ repository -> service -> handler
 ```
 
 - `src/model` — GORM models, auto-migrated in `src/config/db.go` (`ConnectDB`), which also seeds initial data (`Seed`).
-- `src/repository` — one repository per resource, plus `uow.go` implementing a Unit of Work (`repository.UnitOfWork`) for multi-repository transactions.
+- `src/repository` — one repository per resource. Atomic multi-table writes stay inside the repository: either a single GORM `Create` of an aggregate with nested associations (e.g. `productRepository.Create` persists product, modifier groups and options in GORM's default transaction) or an explicit `r.db.Transaction(...)` (e.g. `orderRepository.AddProduct`/`Close`/`RemoveItem`). Services don't manage transactions.
 - `src/service` — business logic, one interface+impl per resource, depends on repository interfaces (not concrete GORM code) so services are testable/composable.
-- `src/decorator` — wraps a service to add cross-cutting behavior without changing its interface. Currently `ProductTransactionDecorator` wraps `ProductService.Create` in a UoW transaction (product creation touches products, modifier groups, and options together). Use this pattern rather than putting transaction logic inside the service itself when an operation must span multiple repositories atomically.
 - `src/handler` — HTTP handlers (chi), translate `dto` structs to/from JSON and call services.
 - `src/dto` — request/response shapes, decoupled from `model`.
 - `src/middleware` — `auth.AuthMiddleware` (JWT) and `role.go`'s `CheckRole("ADMIN")` for route-level authorization gates.

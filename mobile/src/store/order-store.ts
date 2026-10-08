@@ -4,7 +4,7 @@ import { immer } from 'zustand/middleware/immer';
 
 import type { Order } from '../_types/order';
 
-type CurrentOrderProps = Omit<Order, 'origin' | 'operator_id' | 'operator'>;
+type CurrentOrderProps = Omit<Order, 'origin'>;
 
 export type OrderProductOption = {
 	id: string;
