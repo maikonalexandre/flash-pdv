@@ -9,23 +9,81 @@ import { EmptyState } from '@/components/workspace';
 import { useCategories } from '@/hooks/api/useCategories';
 import {
 	useCreateCategoryMutation,
+	useCreateOptionCategoryMutation,
 	useRemoveCategoryMutation,
+	useRemoveOptionCategoryMutation,
 } from '@/hooks/api/useInventoryMutations';
+import { useOptionCategories, useOptions } from '@/hooks/api/useOptions';
+import { useProducts } from '@/hooks/api/useProducts';
 import { useConfirmation } from '@/hooks/useConfirmation';
 import { getApiErrorMessage } from '@/utils/api-error';
 
-export const CategoriesManager = () => {
+export type CategoryKind = 'product' | 'option';
+
+const COPY = {
+	product: {
+		placeholder: 'Ex.: Bebidas',
+		listDescription:
+			'Organizam o catálogo nas telas de venda e nas estatísticas.',
+		removeDescription: 'Nenhum produto está nessa categoria.',
+		emptyDescription:
+			'Crie categorias como Lanches e Bebidas para organizar o catálogo.',
+	},
+	option: {
+		placeholder: 'Ex.: Bordas',
+		listDescription:
+			'Organizam as opções na hora de montar os grupos dos produtos. Não aparecem nas telas de venda.',
+		removeDescription: 'Nenhuma opção está nessa categoria.',
+		emptyDescription:
+			'Crie categorias como Bordas, Adicionais e Molhos antes de cadastrar opções.',
+	},
+} as const;
+
+/** Product and option categories share the screen but not the data: option
+ * categories never show up as filters on the sales screens. */
+export const CategoriesManager = ({ kind }: { kind: CategoryKind }) => {
 	const { requestConfirmation } = useConfirmation();
 	const [name, setName] = useState('');
 	const [description, setDescription] = useState('');
+	const copy = COPY[kind];
 
-	const categories = useCategories(true);
-	const createMutation = useCreateCategoryMutation();
-	const removeMutation = useRemoveCategoryMutation();
+	const productCategories = useCategories(kind === 'product');
+	const optionCategories = useOptionCategories(kind === 'option');
+	const createProductCategory = useCreateCategoryMutation();
+	const createOptionCategory = useCreateOptionCategoryMutation();
+	const removeProductCategory = useRemoveCategoryMutation();
+	const removeOptionCategory = useRemoveOptionCategoryMutation();
+
+	const categories = kind === 'product' ? productCategories : optionCategories;
+	const createMutation =
+		kind === 'product' ? createProductCategory : createOptionCategory;
+	const removeMutation =
+		kind === 'product' ? removeProductCategory : removeOptionCategory;
 
 	const list = [...(categories.data?.data ?? [])].sort((a, b) =>
 		a.name.localeCompare(b.name, 'pt-BR'),
 	);
+
+	// How many products (or options) each category holds, so the operator
+	// knows what a deletion affects before trying it.
+	const products = useProducts({ enabled: kind === 'product' });
+	const options = useOptions({ enabled: kind === 'option' });
+	const usage = new Map<string, number>();
+	if (kind === 'product') {
+		for (const product of products.data?.data ?? []) {
+			for (const id of product.category_ids ?? []) {
+				usage.set(id, (usage.get(id) ?? 0) + 1);
+			}
+		}
+	} else {
+		for (const option of options.data?.data ?? []) {
+			usage.set(option.category_id, (usage.get(option.category_id) ?? 0) + 1);
+		}
+	}
+	const usageLabel = (count: number) =>
+		kind === 'product'
+			? `${count} ${count === 1 ? 'produto' : 'produtos'}`
+			: `${count} ${count === 1 ? 'opção' : 'opções'}`;
 
 	const handleCreate = (event: React.FormEvent) => {
 		event.preventDefault();
@@ -48,10 +106,23 @@ export const CategoriesManager = () => {
 	};
 
 	const handleRemove = async (id: string, categoryName: string) => {
+		const count = usage.get(id) ?? 0;
+
+		// Every option needs a category, so the backend refuses this anyway.
+		if (kind === 'option' && count > 0) {
+			toast.error(`“${categoryName}” tem ${usageLabel(count)}`, {
+				description:
+					'Mova as opções para outra categoria ou exclua-as antes de excluir a categoria.',
+			});
+			return;
+		}
+
 		const action = await requestConfirmation({
 			title: `Excluir a categoria “${categoryName}”?`,
 			description:
-				'Os produtos continuam cadastrados, mas deixam de aparecer neste filtro.',
+				kind === 'product' && count > 0
+					? `${usageLabel(count)} ${count === 1 ? 'fica' : 'ficam'} sem essa categoria. Eles continuam cadastrados e à venda.`
+					: copy.removeDescription,
 			confirmLabel: 'Excluir',
 			tone: 'danger',
 		});
@@ -75,7 +146,7 @@ export const CategoriesManager = () => {
 						</Label>
 						<Input
 							id="category-name"
-							placeholder="Ex.: Bebidas"
+							placeholder={copy.placeholder}
 							value={name}
 							onChange={(e) => setName(e.target.value)}
 						/>
@@ -101,11 +172,7 @@ export const CategoriesManager = () => {
 
 			<Section
 				title="Categorias cadastradas"
-				description={
-					list.length
-						? 'Organizam o catálogo nas telas de venda e nas estatísticas.'
-						: undefined
-				}
+				description={list.length ? copy.listDescription : undefined}
 			>
 				{list.length ? (
 					<ul className="divide-y divide-line">
@@ -115,7 +182,12 @@ export const CategoriesManager = () => {
 								className="flex items-center gap-4 px-5 py-3"
 							>
 								<div className="min-w-0 flex-1">
-									<p className="font-medium">{category.name}</p>
+									<p className="font-medium">
+										{category.name}
+										<span className="tabular ml-2 text-[13px] font-normal text-muted-foreground">
+											{usageLabel(usage.get(category.id) ?? 0)}
+										</span>
+									</p>
 									{category.description && (
 										<p className="truncate text-[13px] text-muted-foreground">
 											{category.description}
@@ -143,9 +215,7 @@ export const CategoriesManager = () => {
 							categories.isLoading ? 'Carregando…' : 'Nenhuma categoria ainda'
 						}
 						description={
-							categories.isLoading
-								? undefined
-								: 'Crie categorias como Lanches e Bebidas para organizar o catálogo.'
+							categories.isLoading ? undefined : copy.emptyDescription
 						}
 						className="py-16"
 					/>

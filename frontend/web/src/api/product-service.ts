@@ -28,7 +28,8 @@ export type CreateProductInput = {
 		type: 'UNICO' | 'MULTIPLO';
 		min_selections: number;
 		max_selections: number;
-		options: { name: string; price: number }[];
+		/** Catalog options, in display order. */
+		option_ids: string[];
 	}[];
 };
 

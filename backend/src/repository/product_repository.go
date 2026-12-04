@@ -102,8 +102,7 @@ func (r *productRepository) List(filters model.ProductFilters) ([]model.Product,
 
 	query := r.db.Model(&model.Product{}).
 		Preload("Categories").
-		Preload("ModifiersGroups").
-		Preload("ModifiersGroups.Options")
+		Scopes(preloadModifiers)
 
 	if filters.Name != "" {
 		query = query.Where("name ILIKE ?", "%"+filters.Name+"%")
@@ -126,7 +125,7 @@ func (r *productRepository) List(filters model.ProductFilters) ([]model.Product,
 func (r *productRepository) FindManyByIds(ids []uuid.UUID) ([]model.Product, error) {
 	var products []model.Product
 
-	err := r.db.Preload("ModifiersGroups.Options").
+	err := r.db.Scopes(preloadModifiers).
 		Where("id IN ?", ids).
 		Find(&products).Error
 
@@ -135,4 +134,16 @@ func (r *productRepository) FindManyByIds(ids []uuid.UUID) ([]model.Product, err
 	}
 
 	return products, nil
+}
+
+// preloadModifiers carrega os grupos e as opções do cadastro, cada um na sua ordem.
+func preloadModifiers(db *gorm.DB) *gorm.DB {
+	return db.
+		Preload("ModifiersGroups", func(db *gorm.DB) *gorm.DB {
+			return db.Order("position")
+		}).
+		Preload("ModifiersGroups.Options", func(db *gorm.DB) *gorm.DB {
+			return db.Order("position")
+		}).
+		Preload("ModifiersGroups.Options.Option")
 }

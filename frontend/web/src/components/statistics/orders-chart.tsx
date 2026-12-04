@@ -1,5 +1,6 @@
 import { BarChart3 } from 'lucide-react';
 import { useState } from 'react';
+import { SegmentedControl } from '@/components/segmented-control';
 import { Section } from '@/components/settings-page';
 import { EmptyState } from '@/components/workspace';
 import { cn } from '@/lib/utils';
@@ -20,38 +21,6 @@ const formatValue = (metric: ChartMetric, value: number) =>
 	metric === 'orders'
 		? `${value} ${value === 1 ? 'pedido' : 'pedidos'}`
 		: toDecimalCurrency(value);
-
-const Toggle = <T extends string>({
-	value,
-	options,
-	onChange,
-	label,
-}: {
-	value: T;
-	options: { value: T; label: string }[];
-	onChange: (value: T) => void;
-	label: string;
-}) => (
-	<fieldset className="flex rounded-lg bg-secondary p-0.5">
-		<legend className="sr-only">{label}</legend>
-		{options.map((o) => (
-			<button
-				key={o.value}
-				type="button"
-				aria-pressed={value === o.value}
-				onClick={() => onChange(o.value)}
-				className={cn(
-					'h-7 rounded-md px-2.5 text-[13px] font-medium outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring/40',
-					value === o.value
-						? 'bg-white text-ink shadow-[0_1px_2px_rgb(24_34_30/0.12)]'
-						: 'text-muted-foreground hover:text-ink',
-				)}
-			>
-				{o.label}
-			</button>
-		))}
-	</fieldset>
-);
 
 export const OrdersChart = ({
 	buckets,
@@ -90,7 +59,7 @@ export const OrdersChart = ({
 			description="Pedidos com a conta fechada no período."
 			actions={
 				<div className="flex items-center gap-2">
-					<Toggle
+					<SegmentedControl
 						label="Medida"
 						value={metric}
 						onChange={onMetricChange}
@@ -99,7 +68,7 @@ export const OrdersChart = ({
 							{ value: 'revenue', label: 'Faturamento' },
 						]}
 					/>
-					<Toggle
+					<SegmentedControl
 						label="Visualização"
 						value={view}
 						onChange={setView}

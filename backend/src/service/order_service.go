@@ -220,10 +220,13 @@ func (s *orderService) buildOrderItems(orderId uuid.UUID, products []*dto.OrderP
 // getOrderItemsOptions valida que cada opção pertence a um grupo do produto e que
 // a quantidade escolhida em cada grupo respeita min_selections e max_selections
 func getOrderItemsOptions(product model.Product, selected []*dto.OrderModifiersOptions) ([]model.OrderItemOption, error) {
+	// Uma opção aparece em só um grupo do produto, então o id indica o grupo.
 	productOptions := make(map[uuid.UUID]model.Option)
+	groupOfOption := make(map[uuid.UUID]uuid.UUID)
 	for _, group := range product.ModifiersGroups {
-		for _, op := range group.Options {
-			productOptions[op.ID] = op
+		for _, link := range group.Options {
+			productOptions[link.OptionID] = *link.Option
+			groupOfOption[link.OptionID] = group.ID
 		}
 	}
 
@@ -236,7 +239,7 @@ func getOrderItemsOptions(product model.Product, selected []*dto.OrderModifiersO
 			return nil, model.ErrOptionNotInProduct
 		}
 
-		selectedByGroup[*op.ModifiersGroupID]++
+		selectedByGroup[groupOfOption[op.ID]]++
 
 		optionId := op.ID
 		options[i] = model.OrderItemOption{

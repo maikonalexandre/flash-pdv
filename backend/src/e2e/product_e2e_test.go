@@ -22,9 +22,10 @@ func TestProduct_E2E(t *testing.T) {
 	defer cleanup()
 
 	categoryRepository := repository.NewCategoryRepository(db)
+	optionRepository := repository.NewOptionRepository(db)
 
 	productRepository := repository.NewProductRepository(db)
-	productService := service.NewProductService(productRepository, categoryRepository)
+	productService := service.NewProductService(productRepository, categoryRepository, optionRepository)
 
 	productHandler := handler.NewProductHandler(productService)
 
@@ -33,6 +34,11 @@ func TestProduct_E2E(t *testing.T) {
 	r.Put("/api/product/{id}", productHandler.Update)
 	r.Delete("/api/product/{id}", productHandler.Delete)
 	r.Get("/api/product/list", productHandler.List)
+
+	bordas := seedOptionCategory(t, db, "Bordas").ID
+	cheddar := seedOption(t, db, bordas, "Borda de queijo cheddar", 200)
+	catupiry := seedOption(t, db, bordas, "Borda de queijo catupiry", 200)
+	gorgonzola := seedOption(t, db, bordas, "Borda de queijo gorgonzola", 300)
 
 	t.Run("should create a product successfully", func(t *testing.T) {
 		category := &model.Category{Name: "ALIMENTOS"}
@@ -48,17 +54,8 @@ func TestProduct_E2E(t *testing.T) {
 				Type:          "MULTIPLO",
 				MinSelections: 1,
 				MaxSelections: 3,
-				Options: []*dto.Options{{
-					Name:  "Borda de queijo catupiri",
-					Price: 200,
-				},
-					{
-						Name:  "Borda de queijo gorgonzola",
-						Price: 200,
-					},
-				},
-			},
-			},
+				OptionIDs:     []uuid.UUID{catupiry.ID, gorgonzola.ID},
+			}},
 		}
 
 		res := executeRequest(r, http.MethodPost, "/api/product", input)
@@ -121,23 +118,12 @@ func TestProduct_E2E(t *testing.T) {
 			Name:        "Pizza americana",
 			Description: "Molho, Tomate, Frango, Calabresa e Batata palha",
 			Price:       900,
-			Modifiers: []*dto.CreateModifiersGroupInput{
-				{
-					Type:          "MULTIPLO",
-					MinSelections: 1,
-					MaxSelections: 3,
-					Options: []*dto.Options{
-						{
-							Name:  "Borda de queijo catupiri",
-							Price: 200,
-						},
-						{
-							Name:  "Borda de queijo gorgonzola",
-							Price: 200,
-						},
-					},
-				},
-			},
+			Modifiers: []*dto.CreateModifiersGroupInput{{
+				Type:          "MULTIPLO",
+				MinSelections: 1,
+				MaxSelections: 3,
+				OptionIDs:     []uuid.UUID{cheddar.ID},
+			}},
 		}
 
 		res := executeRequest(r, http.MethodPost, "/api/product", input)
@@ -149,67 +135,64 @@ func TestProduct_E2E(t *testing.T) {
 			Name:        "Pizza americana",
 			Description: "Molho, Tomate, Frango, Calabresa e Batata palha",
 			Price:       900,
-			Modifiers: []*dto.CreateModifiersGroupInput{
-				{
-					Name:          "Acompanhamentos",
-					MinSelections: 1,
-					MaxSelections: 3,
-					Options: []*dto.Options{
-						{
-							Name:  "Borda de queijo catupiri",
-							Price: 200,
-						},
-						{
-							Name:  "Borda de queijo gorgonzola",
-							Price: 200,
-						},
-					},
-				},
-			},
+			Modifiers: []*dto.CreateModifiersGroupInput{{
+				Name:          "Acompanhamentos",
+				MinSelections: 1,
+				MaxSelections: 3,
+				OptionIDs:     []uuid.UUID{cheddar.ID},
+			}},
 		}
 
 		res := executeRequest(r, http.MethodPost, "/api/product", input)
 		assert.Equal(t, http.StatusBadRequest, res.Code)
 	})
 
-	t.Run("should fail when modifiers.options is missing", func(t *testing.T) {
+	t.Run("should fail when modifiers.option_ids is missing", func(t *testing.T) {
 		input := dto.CreateProductInput{
 			Name:        "Pizza americana",
 			Description: "Molho, Tomate, Frango, Calabresa e Batata palha",
 			Price:       900,
-			Modifiers: []*dto.CreateModifiersGroupInput{
-				{
-					Name:          "Acompanhamentos",
-					MinSelections: 1,
-					MaxSelections: 3,
-				},
-			},
+			Modifiers: []*dto.CreateModifiersGroupInput{{
+				Name:          "Acompanhamentos",
+				Type:          "MULTIPLO",
+				MinSelections: 1,
+				MaxSelections: 3,
+			}},
 		}
 
 		res := executeRequest(r, http.MethodPost, "/api/product", input)
 		assert.Equal(t, http.StatusBadRequest, res.Code)
 	})
 
-	t.Run("should fail when modifiers.options.price is missing", func(t *testing.T) {
+	t.Run("should fail when an option does not exist", func(t *testing.T) {
 		input := dto.CreateProductInput{
-			Name:        "Pizza americana",
-			Description: "Molho, Tomate, Frango, Calabresa e Batata palha",
+			Name:        "Pizza fantasma",
+			Description: "Descrição",
+			Price:       900,
+			Modifiers: []*dto.CreateModifiersGroupInput{{
+				Name:          "Bordas",
+				Type:          "UNICO",
+				MaxSelections: 1,
+				OptionIDs:     []uuid.UUID{cheddar.ID, uuid.New()},
+			}},
+		}
+
+		res := executeRequest(r, http.MethodPost, "/api/product", input)
+		assert.Equal(t, http.StatusBadRequest, res.Code)
+
+		var count int64
+		db.Model(&model.Product{}).Where("name = ?", input.Name).Count(&count)
+		assert.Equal(t, int64(0), count)
+	})
+
+	t.Run("should fail when the same option is in two groups of the product", func(t *testing.T) {
+		input := dto.CreateProductInput{
+			Name:        "Pizza repetida",
+			Description: "Descrição",
 			Price:       900,
 			Modifiers: []*dto.CreateModifiersGroupInput{
-				{
-					Name:          "Acompanhamentos",
-					MinSelections: 1,
-					MaxSelections: 3,
-					Options: []*dto.Options{
-						{
-							Name: "Borda de queijo catupiri",
-						},
-						{
-							Name:  "Borda de queijo gorgonzola",
-							Price: 200,
-						},
-					},
-				},
+				{Name: "Bordas", Type: "UNICO", MaxSelections: 1, OptionIDs: []uuid.UUID{cheddar.ID}},
+				{Name: "Extras", Type: "UNICO", MaxSelections: 1, OptionIDs: []uuid.UUID{cheddar.ID}},
 			},
 		}
 
@@ -217,36 +200,12 @@ func TestProduct_E2E(t *testing.T) {
 		assert.Equal(t, http.StatusBadRequest, res.Code)
 	})
 
-	t.Run("should delete product successfully", func(t *testing.T) {
-		option := &model.Option{
-			Price: 300,
-			Name:  "Paçoquinha",
-		}
-
-		db.Create(option)
-
-		modifier := &model.ModifiersGroup{
-			Name:          "Acompanhamentos",
-			Type:          "MULTIPLO",
-			MinSelections: 0,
-			MaxSelections: 3,
-			Options: []model.Option{
-				*option,
-			},
-		}
-
-		db.Create(modifier)
-
-		product := &model.Product{
-			Name:        "Creme de Açai",
-			Description: "Creme de açai 500gm",
-			Price:       900,
-			ModifiersGroups: []model.ModifiersGroup{
-				*modifier,
-			},
-		}
-
-		db.Create(product)
+	t.Run("should delete product successfully and keep the catalog options", func(t *testing.T) {
+		pacoca := seedOption(t, db, bordas, "Paçoquinha", 300)
+		product := seedProduct(t, db, "Creme de Açai", 900,
+			seedGroup("Acompanhamentos", "MULTIPLO", 0, 3, pacoca),
+		)
+		groupID := product.ModifiersGroups[0].ID
 
 		url := fmt.Sprintf("/api/product/%s", product.ID)
 		res := executeRequest(r, http.MethodDelete, url, nil)
@@ -258,12 +217,16 @@ func TestProduct_E2E(t *testing.T) {
 		assert.Equal(t, int64(0), count)
 
 		var modifierCount int64
-		db.Model(&model.ModifiersGroup{}).Where("id = ?", modifier.ID).Count(&modifierCount)
+		db.Model(&model.ModifiersGroup{}).Where("id = ?", groupID).Count(&modifierCount)
 		assert.Equal(t, int64(0), modifierCount)
 
+		var linkCount int64
+		db.Model(&model.ModifiersGroupOption{}).Where("modifiers_group_id = ?", groupID).Count(&linkCount)
+		assert.Equal(t, int64(0), linkCount)
+
 		var optionCount int64
-		db.Model(&model.Option{}).Where("id = ?", option.ID).Count(&optionCount)
-		assert.Equal(t, int64(0), optionCount)
+		db.Model(&model.Option{}).Where("id = ?", pacoca.ID).Count(&optionCount)
+		assert.Equal(t, int64(1), optionCount)
 	})
 
 	t.Run("should fail when delete a product with non-existent uuid", func(t *testing.T) {
@@ -296,22 +259,15 @@ func TestProduct_E2E(t *testing.T) {
 	drinks := &model.Category{Name: "BEBIDAS"}
 	db.Create(drinks)
 
-	burger := &model.Product{
-		Name:        "Hambúrguer artesanal",
-		Description: "Pão brioche, blend 180g e cheddar",
-		Price:       3500,
-		ModifiersGroups: []model.ModifiersGroup{{
-			Name:          "Ponto da carne",
-			Type:          "UNICO",
-			MinSelections: 1,
-			MaxSelections: 1,
-			Options: []model.Option{
-				{Name: "Mal passado", Price: 0},
-				{Name: "Ao ponto", Price: 0},
-			},
-		}},
-	}
-	db.Create(burger)
+	ponto := seedOptionCategory(t, db, "Ponto").ID
+	malPassado := seedOption(t, db, ponto, "Mal passado", 0)
+	aoPonto := seedOption(t, db, ponto, "Ao ponto", 0)
+
+	burger := seedProduct(t, db, "Hambúrguer artesanal", 3500,
+		seedGroup("Ponto da carne", "UNICO", 1, 1, malPassado, aoPonto),
+	)
+	burger.Description = "Pão brioche, blend 180g e cheddar"
+	db.Model(burger).Update("description", burger.Description)
 
 	juice := &model.Product{
 		Name:        "Suco de laranja",
@@ -349,22 +305,43 @@ func TestProduct_E2E(t *testing.T) {
 		assert.Len(t, modifier.Options, 2)
 	})
 
-	t.Run("should keep min and max selections distinct when listing products", func(t *testing.T) {
-		product := &model.Product{
-			Name:        "Açaí no copo",
-			Description: "Açaí 300ml",
-			Price:       1800,
-			ModifiersGroups: []model.ModifiersGroup{{
-				Name:          "Complementos",
-				Type:          "MULTIPLO",
-				MinSelections: 0,
-				MaxSelections: 4,
-				Options: []model.Option{
-					{Name: "Granola", Price: 200},
-				},
+	t.Run("should list options in the order chosen for the group", func(t *testing.T) {
+		input := dto.CreateProductInput{
+			Name:        "Pizza ordenada",
+			Description: "Descrição",
+			Price:       4000,
+			Modifiers: []*dto.CreateModifiersGroupInput{{
+				Name:          "Bordas",
+				Type:          "UNICO",
+				MaxSelections: 1,
+				OptionIDs:     []uuid.UUID{gorgonzola.ID, cheddar.ID, catupiry.ID},
 			}},
 		}
-		db.Create(product)
+
+		res := executeRequest(r, http.MethodPost, "/api/product", input)
+		assert.Equal(t, http.StatusCreated, res.Code)
+
+		res = executeRequest(r, http.MethodGet, "/api/product/list?name=ordenada", nil)
+		var body struct {
+			Data []dto.ProductOutput `json:"data"`
+		}
+		assert.NoError(t, json.Unmarshal(res.Body.Bytes(), &body))
+		assert.Len(t, body.Data, 1)
+
+		options := body.Data[0].Modifiers[0].Options
+		if assert.Len(t, options, 3) {
+			assert.Equal(t, gorgonzola.ID, options[0].ID)
+			assert.Equal(t, cheddar.ID, options[1].ID)
+			assert.Equal(t, catupiry.ID, options[2].ID)
+			assert.Equal(t, uint(300), options[0].Price)
+		}
+	})
+
+	t.Run("should keep min and max selections distinct when listing products", func(t *testing.T) {
+		granola := seedOption(t, db, bordas, "Granola", 200)
+		seedProduct(t, db, "Açaí no copo", 1800,
+			seedGroup("Complementos", "MULTIPLO", 0, 4, granola),
+		)
 
 		res := executeRequest(r, http.MethodGet, "/api/product/list?name=copo", nil)
 		assert.Equal(t, http.StatusOK, res.Code)
@@ -415,9 +392,13 @@ func TestProduct_E2E(t *testing.T) {
 		assert.NoError(t, json.Unmarshal(res.Body.Bytes(), &body))
 		assert.Len(t, body.Data, 0)
 	})
+
 	t.Run("should update product fields, categories and modifiers", func(t *testing.T) {
 		food := &model.Category{Name: "LANCHES"}
 		db.Create(food)
+
+		gelo := seedOption(t, db, bordas, "Gelo", 50)
+		hortela := seedOption(t, db, bordas, "Hortelã", 0)
 
 		url := fmt.Sprintf("/api/product/%s", juice.ID)
 		input := dto.UpdateProductInput{
@@ -430,10 +411,7 @@ func TestProduct_E2E(t *testing.T) {
 				Type:          "MULTIPLO",
 				MinSelections: 0,
 				MaxSelections: 2,
-				Options: []*dto.Options{
-					{Name: "Gelo", Price: 50},
-					{Name: "Hortelã", Price: 100},
-				},
+				OptionIDs:     []uuid.UUID{gelo.ID, hortela.ID},
 			}},
 		}
 
@@ -491,9 +469,13 @@ func TestProduct_E2E(t *testing.T) {
 		assert.Len(t, product.Categories, 0)
 		assert.Len(t, product.ModifiersGroups, 0)
 
+		var linkCount int64
+		db.Model(&model.ModifiersGroupOption{}).Where("modifiers_group_id = ?", oldGroupID).Count(&linkCount)
+		assert.Equal(t, int64(0), linkCount)
+
 		var optionCount int64
-		db.Model(&model.Option{}).Where("modifiers_group_id = ?", oldGroupID).Count(&optionCount)
-		assert.Equal(t, int64(0), optionCount)
+		db.Model(&model.Option{}).Where("id IN ?", []uuid.UUID{malPassado.ID, aoPonto.ID}).Count(&optionCount)
+		assert.Equal(t, int64(2), optionCount)
 	})
 
 	t.Run("should fail when update a product with non-existent uuid", func(t *testing.T) {

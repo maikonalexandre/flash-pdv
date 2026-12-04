@@ -42,24 +42,19 @@ Pontos levantados durante a revisão da cobertura de testes e a auditoria de fra
 - **Problema:** o teste devolve 400 só porque o payload também está sem `Price`, e não por falta de categoria. O teste passa pelo motivo errado.
 - **Decidir:** se categoria é obrigatória. Se for, adicionar `validate:"required,min=1"`. Se não for, corrigir ou remover o teste.
 
-### Listagem de produtos não devolve o ID do grupo de modificadores
-- **Onde:** `backend/src/service/product_service.go`, `List`.
-- **Problema:** `ModifiersGroupOutput.ID` existe no DTO, mas nunca é preenchido, e a resposta sempre traz o UUID zerado.
-- **Decidir:** se os clientes precisam do ID do grupo (por exemplo, para editar modificadores). Se sim, preencher.
-
 ### Rotas de produto sem restrição de admin
-- **Onde:** `backend/main.go`, `POST /product` e `DELETE /product/{id}` ficam fora do grupo `CheckRole("ADMIN")`.
-- **Problema:** qualquer operador cria e exclui produtos, ao contrário de mesas, comandas e categorias, que exigem admin.
+- **Onde:** `backend/main.go`, `POST /product`, `PUT /product/{id}`, `DELETE /product/{id}` e as rotas de escrita de `/option` ficam fora do grupo `CheckRole("ADMIN")`.
+- **Problema:** qualquer operador cria, edita e exclui produtos e opções, ao contrário de mesas, comandas e categorias (de produtos e de opções), que exigem admin.
 - **Decidir:** se é intencional; se não, mover para o grupo admin. Aproveitar para definir quais ações de pedido (cancelar, remover item, dar desconto) também exigem admin.
 
-### Preço e adicional gratuitos são rejeitados
-- **Onde:** `validate:"required"` em `CreateProductInput.Price` e `Options.Price` (`modifiers_group_dto.go`).
-- **Problema:** em campos `uint`, `required` recusa o valor 0. Não dá pra cadastrar produto de cortesia nem adicional gratuito ("sem cebola", "ponto da carne").
-- **Decidir:** quais preços podem ser zero; nesses campos, trocar `required` por outra validação.
+### Produto de preço zero é rejeitado
+- **Onde:** `validate:"required"` em `CreateProductInput.Price` e `UpdateProductInput.Price` (`product_dto.go`).
+- **Problema:** em campos `uint`, `required` recusa o valor 0. Não dá pra cadastrar produto de cortesia. Opções do cadastro já aceitam preço zero.
+- **Decidir:** se produto pode ter preço zero; se sim, trocar `required` por outra validação.
 
 ### Grupo de modificadores sem validação de consistência
 - **Onde:** `CreateModifiersGroupInput` em `modifiers_group_dto.go`.
-- **Problema:** `type` não tem `oneof=UNICO MULTIPLO`, então um valor inválido só é barrado pela check constraint do banco e volta 500. `min_selections` pode ser maior que `max_selections`, grupo `UNICO` pode ter máximo maior que 1 e `options` aceita lista vazia. Como o pedido valida as escolhas por `min_selections ≤ escolhidas ≤ max_selections` (o `type` não é usado, igual aos apps), um grupo cadastrado assim fica impossível de pedir.
+- **Problema:** `type` não tem `oneof=UNICO MULTIPLO`, então um valor inválido só é barrado pela check constraint do banco e volta 500. `min_selections` pode ser maior que `max_selections`, grupo `UNICO` pode ter máximo maior que 1 e `max_selections` pode passar da quantidade de `option_ids`. Como o pedido valida as escolhas por `min_selections ≤ escolhidas ≤ max_selections` (o `type` não é usado, igual aos apps), um grupo cadastrado assim fica impossível de pedir.
 - **Decidir:** as regras de consistência do grupo e validá-las no DTO ou no service.
 
 ### Categorias inexistentes são ignoradas em silêncio

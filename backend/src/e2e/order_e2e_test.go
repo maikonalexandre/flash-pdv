@@ -60,31 +60,32 @@ func TestOrder_E2E(t *testing.T) {
 
 	db.Create(operator)
 
+	extras := seedOptionCategory(t, db, "Extras").ID
+
 	pizza := seedProduct(t, db, "Pizza a moda", 3700,
-		model.ModifiersGroup{
-			Name: "Borda", Type: "UNICO", MinSelections: 0, MaxSelections: 1,
-			Options: []model.Option{{Name: "Borda de cheddar", Price: 400}, {Name: "Borda de catupiry", Price: 500}},
-		},
-		model.ModifiersGroup{
-			Name: "Adicionais", Type: "MULTIPLO", MinSelections: 0, MaxSelections: 2,
-			Options: []model.Option{{Name: "Azeitona extra", Price: 100}, {Name: "Bacon", Price: 300}},
-		},
+		seedGroup("Borda", "UNICO", 0, 1,
+			seedOption(t, db, extras, "Borda de cheddar", 400),
+			seedOption(t, db, extras, "Borda de catupiry", 500),
+		),
+		seedGroup("Adicionais", "MULTIPLO", 0, 2,
+			seedOption(t, db, extras, "Azeitona extra", 100),
+			seedOption(t, db, extras, "Bacon", 300),
+		),
 	)
 
 	soda := seedProduct(t, db, "Refrigerante", 500,
-		model.ModifiersGroup{
-			Name: "Extras", Type: "MULTIPLO", MinSelections: 0, MaxSelections: 1,
-			Options: []model.Option{{Name: "Gelo e limão", Price: 100}},
-		},
+		seedGroup("Extras", "MULTIPLO", 0, 1,
+			seedOption(t, db, extras, "Gelo e limão", 100),
+		),
 	)
 
 	water := seedProduct(t, db, "Água", 300)
 
 	steak := seedProduct(t, db, "Picanha", 6000,
-		model.ModifiersGroup{
-			Name: "Ponto da carne", Type: "UNICO", MinSelections: 1, MaxSelections: 1,
-			Options: []model.Option{{Name: "Ao ponto", Price: 0}, {Name: "Bem passada", Price: 0}},
-		},
+		seedGroup("Ponto da carne", "UNICO", 1, 1,
+			seedOption(t, db, extras, "Ao ponto", 0),
+			seedOption(t, db, extras, "Bem passada", 0),
+		),
 	)
 
 	t.Run("should create a order successfully and compute subtotal and total", func(t *testing.T) {
@@ -1150,7 +1151,7 @@ func seedProduct(t *testing.T, db *gorm.DB, name string, price uint, groups ...m
 		ModifiersGroups: groups,
 	}
 
-	if err := db.Create(product).Error; err != nil {
+	if err := db.Omit("ModifiersGroups.Options.Option").Create(product).Error; err != nil {
 		t.Fatalf("❌ error: %v", err)
 	}
 
@@ -1161,9 +1162,9 @@ func findOptionID(t *testing.T, product *model.Product, name string) uuid.UUID {
 	t.Helper()
 
 	for _, group := range product.ModifiersGroups {
-		for _, op := range group.Options {
-			if op.Name == name {
-				return op.ID
+		for _, link := range group.Options {
+			if link.Option.Name == name {
+				return link.OptionID
 			}
 		}
 	}

@@ -69,7 +69,7 @@ repository -> service -> handler
 ```
 
 - `src/model` — GORM models, auto-migrated in `src/config/db.go` (`ConnectDB`), which also seeds initial data (`Seed`).
-- `src/repository` — one repository per resource. Atomic multi-table writes stay inside the repository: either a single GORM `Create` of an aggregate with nested associations (e.g. `productRepository.Create` persists product, modifier groups and options in GORM's default transaction) or an explicit `r.db.Transaction(...)` (e.g. `orderRepository.AddProduct`/`Close`/`RemoveItem`). Services don't manage transactions.
+- `src/repository` — one repository per resource. Atomic multi-table writes stay inside the repository: either a single GORM `Create` of an aggregate with nested associations (e.g. `productRepository.Create` persists product, modifier groups and their links to catalog options in GORM's default transaction) or an explicit `r.db.Transaction(...)` (e.g. `orderRepository.AddProduct`/`Close`/`RemoveItem`). Services don't manage transactions.
 - `src/service` — business logic, one interface+impl per resource, depends on repository interfaces (not concrete GORM code) so services are testable/composable.
 - `src/handler` — HTTP handlers (chi), translate `dto` structs to/from JSON and call services.
 - `src/dto` — request/response shapes, decoupled from `model`.

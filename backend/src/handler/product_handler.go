@@ -40,8 +40,15 @@ func (h *ProductHandler) Create(w http.ResponseWriter, r *http.Request) {
 	}
 
 	if err := h.service.Create(input); err != nil {
-		respondWithError(w, http.StatusInternalServerError, err.Error(), nil)
-		return
+		switch {
+		case errors.Is(err, model.ErrOptionNotFound),
+			errors.Is(err, model.ErrOptionRepeatedInProduct):
+			respondWithError(w, http.StatusBadRequest, err.Error(), nil)
+			return
+		default:
+			respondWithError(w, http.StatusInternalServerError, err.Error(), nil)
+			return
+		}
 	}
 
 	w.WriteHeader(http.StatusCreated)
@@ -93,6 +100,10 @@ func (h *ProductHandler) Update(w http.ResponseWriter, r *http.Request) {
 		switch {
 		case errors.Is(err, model.ErrProductNotFound):
 			respondWithError(w, http.StatusNotFound, err.Error(), nil)
+			return
+		case errors.Is(err, model.ErrOptionNotFound),
+			errors.Is(err, model.ErrOptionRepeatedInProduct):
+			respondWithError(w, http.StatusBadRequest, err.Error(), nil)
 			return
 		default:
 			respondWithError(w, http.StatusInternalServerError, err.Error(), nil)

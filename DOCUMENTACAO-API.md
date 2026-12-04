@@ -84,6 +84,8 @@ Respostas comuns a todas as rotas autenticadas: `401` (token ausente ou inválid
 | DELETE | `/command/{id}` | `CommandHandler.Delete` | path `id` (uuid) | 204 | 400, 404, 409 |
 | POST | `/category` | `CategoryHandler.Create` | `dto.CreateCategoryInput` | 201 | 400, 409 |
 | DELETE | `/category/{id}` | `CategoryHandler.Delete` | path `id` (uuid) | 204 | 400, 404 |
+| POST | `/option-category` | `OptionCategoryHandler.Create` | `dto.CreateOptionCategoryInput` | 201 | 400, 409 |
+| DELETE | `/option-category/{id}` | `OptionCategoryHandler.Delete` | path `id` (uuid) | 204 | 400, 404, 409 (tem opções) |
 | GET | `/operator` | `OperatorHandler.FindAll` | — | 200 `APIResponse{data=[]dto.OperatorOutput}` | — |
 | POST | `/operator` | `OperatorHandler.Create` | `dto.CreateOperatorInput` | 201 | 400, 409 |
 | DELETE | `/operator/{id}` | `OperatorHandler.Delete` | path `id` (uuid) | 204 | 400, 404 |
@@ -97,6 +99,7 @@ Respostas comuns a todas as rotas autenticadas: `401` (token ausente ou inválid
 | GET | `/command` | `CommandHandler.FindAll` | — | 200 `APIResponse{data=[]dto.CommandOutput}` | — |
 | GET | `/command/{number}` | `CommandHandler.GetCommandByNumber` | path `number` | 200 `APIResponse{data=dto.CommandOutput}` | 400, 404 |
 | GET | `/categories` | `CategoryHandler.FindAll` | — | 200 `APIResponse{data=[]dto.CategoryOutput}` | — |
+| GET | `/option-categories` | `OptionCategoryHandler.FindAll` | — | 200 `APIResponse{data=[]dto.OptionCategoryOutput}` | — |
 | POST | `/order` | `OrderHandler.Create` | `dto.CreateOrderInput` | 201 `APIResponse{data=dto.OrderOutput}` | 400, 409 |
 | GET | `/order/list` | `OrderHandler.List` | query `table_number`, `command_number`, `status` (vírgula), `type` | 200 `APIResponse{data=[]dto.OrderOutput}` | — |
 | GET | `/order/{id}` | `OrderHandler.GetById` | path `id` (uuid) | 200 `APIResponse{data=dto.OrderOutput}` | 400, 404 |
@@ -111,13 +114,19 @@ Respostas comuns a todas as rotas autenticadas: `401` (token ausente ou inválid
 | DELETE | `/order/{id}/products/{itemId}` | `OrderHandler.RemoveProduct` | path `id`, `itemId` | 204 | 400, 404 |
 | PATCH | `/order/{id}/close` | `OrderHandler.Close` | `dto.CloseOrderInput` | 200 `APIResponse{data=dto.OrderOutput}` | 400, 404, 409 |
 | POST | `/product` | `ProductHandler.Create` | `dto.CreateProductInput` | 201 | 400 |
+| PUT | `/product/{id}` | `ProductHandler.Update` | `dto.UpdateProductInput` | 204 | 400, 404 |
 | DELETE | `/product/{id}` | `ProductHandler.Delete` | path `id` (uuid) | 204 | 400, 404 |
 | GET | `/product/list` | `ProductHandler.List` | query `name`, `category_id` | 200 `APIResponse{data=[]dto.ProductOutput}` | — |
+| POST | `/option` | `OptionHandler.Create` | `dto.CreateOptionInput` | 201 `APIResponse{data=dto.OptionOutput}` | 400, 409 |
+| PUT | `/option/{id}` | `OptionHandler.Update` | `dto.UpdateOptionInput` | 204 | 400, 404, 409 |
+| DELETE | `/option/{id}` | `OptionHandler.Delete` | path `id` (uuid) | 204 | 400, 404, 409 (em uso) |
+| GET | `/option/list` | `OptionHandler.List` | query `name`, `category_id` | 200 `APIResponse{data=[]dto.OptionOutput}` | — |
 
-Tags sugeridas: `auth`, `table`, `command`, `category`, `operator`, `order`, `product`.
+Tags sugeridas: `auth`, `table`, `command`, `category`, `operator`, `order`, `product`, `option`.
 
 ## Cuidados
 
+- **Opções vêm do cadastro de opções.** Os grupos do produto recebem `option_ids`, e o preço de cada opção é o do cadastro: mudar uma opção muda todos os produtos que a usam. Uma opção aparece em só um grupo por produto. Documentar isso em `POST /product` e `PUT /product/{id}`.
 - **Preços vêm do cadastro.** No pedido, o cliente envia só `id`, `amount`, `notes` e os `id` das opções; nome, descrição e preços são lidos do produto. Deixar isso claro na descrição de `POST /order` e `POST /order/{id}/add/products`, junto com os 409 (mesa/comanda já tem pedido ativo).
 - **Valores monetários em centavos.** Deixar isso explícito na descrição geral e, se possível, com `example` nos campos (`example:"3700"`).
 - **Campos obrigatórios e enums.** O swag lê `validate:"required"` dos DTOs para marcar campos obrigatórios. Conferir se o `oneof=...` também vira enum na especificação gerada; se não virar, adicionar a tag `enums:"DELIVERY,MESA,BALCAO,COMANDA"` nos campos `type`, `status`, `priority`, `method` e `role`.
@@ -129,5 +138,4 @@ Tags sugeridas: `auth`, `table`, `command`, `category`, `operator`, `order`, `pr
 Itens de `PENDENCIAS-BACKEND.md` que fazem a documentação divergir do comportamento real. Corrigir antes ou documentar como está:
 
 - **Erros em texto puro:** `AuthMiddleware`, `CheckRole` e o `Login` respondem com `http.Error`, não com `APIError`. Os `401` e `403` não seguirão o schema documentado.
-- **Campo sempre vazio:** `id` em `ModifiersGroupOutput`.
 - **Rota `completed`:** finaliza sem pagamento; decidir se ela fica antes de documentar.

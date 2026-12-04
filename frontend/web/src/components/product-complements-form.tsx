@@ -92,7 +92,7 @@ export const ProductComplementsForm = ({
 	};
 
 	return (
-		<div className="flex h-full flex-col gap-4">
+		<div className="flex h-full min-h-0 flex-1 flex-col gap-4">
 			<div className="shrink-0">
 				<div className="flex items-baseline justify-between gap-4">
 					<h3 className="text-lg font-semibold leading-snug">{product.name}</h3>

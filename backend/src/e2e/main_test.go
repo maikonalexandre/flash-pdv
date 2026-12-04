@@ -10,6 +10,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/google/uuid"
 	"github.com/testcontainers/testcontainers-go"
 	"github.com/testcontainers/testcontainers-go/modules/postgres"
 	"github.com/testcontainers/testcontainers-go/wait"
@@ -55,8 +56,10 @@ func setupTestDB(t *testing.T) (*gorm.DB, func()) {
 		&model.Order{},
 		&model.Category{},
 		&model.Product{},
-		&model.ModifiersGroup{},
+		&model.OptionCategory{},
 		&model.Option{},
+		&model.ModifiersGroup{},
+		&model.ModifiersGroupOption{},
 		&model.OrderItem{},
 		&model.OrderItemOption{},
 		&model.Payment{},
@@ -104,4 +107,46 @@ func seedOperator(t *testing.T, db *gorm.DB, login string) *model.Operator {
 	}
 
 	return operator
+}
+
+func seedOptionCategory(t *testing.T, db *gorm.DB, name string) *model.OptionCategory {
+	t.Helper()
+
+	category := &model.OptionCategory{Name: name}
+	if err := db.Create(category).Error; err != nil {
+		t.Fatalf("❌ error: %v", err)
+	}
+
+	return category
+}
+
+func seedOption(t *testing.T, db *gorm.DB, categoryID uuid.UUID, name string, price uint) model.Option {
+	t.Helper()
+
+	option := model.Option{Name: name, Price: price, OptionCategoryID: categoryID}
+	if err := db.Create(&option).Error; err != nil {
+		t.Fatalf("❌ error: %v", err)
+	}
+
+	return option
+}
+
+// seedGroup monta um grupo (ainda sem produto) ligado às opções já cadastradas, na ordem dada.
+func seedGroup(name, groupType string, min, max uint, options ...model.Option) model.ModifiersGroup {
+	links := make([]model.ModifiersGroupOption, len(options))
+	for i := range options {
+		links[i] = model.ModifiersGroupOption{
+			OptionID: options[i].ID,
+			Position: uint(i),
+			Option:   &options[i],
+		}
+	}
+
+	return model.ModifiersGroup{
+		Name:          name,
+		Type:          groupType,
+		MinSelections: min,
+		MaxSelections: max,
+		Options:       links,
+	}
 }

@@ -71,6 +71,8 @@ func main() {
 	commandRepository := repository.NewCommandRepository(db)
 	categoryRepository := repository.NewCategoryRepository(db)
 	productRepository := repository.NewProductRepository(db)
+	optionCategoryRepository := repository.NewOptionCategoryRepository(db)
+	optionRepository := repository.NewOptionRepository(db)
 
 	orderService := service.NewOrderService(orderRepository, productRepository, tableRepository, commandRepository)
 	orderHandler := handler.NewOrderHandler(orderService)
@@ -84,8 +86,14 @@ func main() {
 	categoryService := service.NewCategoryService(categoryRepository)
 	categoryHandler := handler.NewCategoryHandler(categoryService)
 
-	productService := service.NewProductService(productRepository, categoryRepository)
+	productService := service.NewProductService(productRepository, categoryRepository, optionRepository)
 	productHandler := handler.NewProductHandler(productService)
+
+	optionCategoryService := service.NewOptionCategoryService(optionCategoryRepository)
+	optionCategoryHandler := handler.NewOptionCategoryHandler(optionCategoryService)
+
+	optionService := service.NewOptionService(optionRepository, optionCategoryRepository)
+	optionHandler := handler.NewOptionHandler(optionService)
 
 	r.Route("/api", func(r chi.Router) {
 		r.Post("/auth/login", authHandler.Login)
@@ -105,6 +113,9 @@ func main() {
 				r.Post("/category", categoryHandler.Create)
 				r.Delete("/category/{id}", categoryHandler.Delete)
 
+				r.Post("/option-category", optionCategoryHandler.Create)
+				r.Delete("/option-category/{id}", optionCategoryHandler.Delete)
+
 				r.Get("/operator", operatorHandler.FindAll)
 				r.Post("/operator", operatorHandler.Create)
 				r.Delete("/operator/{id}", operatorHandler.Delete)
@@ -117,6 +128,7 @@ func main() {
 			r.Get("/command/{number}", commandHandler.GetCommandByNumber)
 
 			r.Get("/categories", categoryHandler.FindAll)
+			r.Get("/option-categories", optionCategoryHandler.FindAll)
 
 			r.Post("/order", orderHandler.Create)
 			r.Get("/order/list", orderHandler.List)
@@ -136,6 +148,11 @@ func main() {
 			r.Put("/product/{id}", productHandler.Update)
 			r.Delete("/product/{id}", productHandler.Delete)
 			r.Get("/product/list", productHandler.List)
+
+			r.Post("/option", optionHandler.Create)
+			r.Put("/option/{id}", optionHandler.Update)
+			r.Delete("/option/{id}", optionHandler.Delete)
+			r.Get("/option/list", optionHandler.List)
 		})
 	})
 

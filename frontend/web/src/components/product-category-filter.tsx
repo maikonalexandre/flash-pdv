@@ -5,6 +5,9 @@ type ProductCategoryFilterProps = {
 	categories: Category[];
 	selectedCategoryId: string | undefined;
 	onSelect: (categoryId: string | undefined) => void;
+	/** `wrap` breaks into rows (scrolling vertically past two) for narrow
+	 * places like dialogs; `scroll` keeps one row that scrolls sideways. */
+	layout?: 'scroll' | 'wrap';
 };
 
 const Chip = ({
@@ -35,9 +38,17 @@ export const ProductCategoryFilter = ({
 	categories,
 	selectedCategoryId,
 	onSelect,
+	layout = 'scroll',
 }: ProductCategoryFilterProps) => {
 	return (
-		<div className="scroll-thin flex gap-2 overflow-x-auto pb-2">
+		<div
+			className={cn(
+				'scroll-thin flex gap-2',
+				layout === 'scroll'
+					? 'overflow-x-auto pb-2'
+					: 'max-h-20 flex-wrap overflow-y-auto pr-1',
+			)}
+		>
 			<Chip
 				active={selectedCategoryId === undefined}
 				onClick={() => onSelect(undefined)}

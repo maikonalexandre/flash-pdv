@@ -1,6 +1,13 @@
 import { zodResolver } from '@hookform/resolvers/zod';
-import { Plus, Trash2, X } from 'lucide-react';
-import { useEffect } from 'react';
+import {
+	ChevronDown,
+	ChevronUp,
+	ListPlus,
+	Plus,
+	Trash2,
+	X,
+} from 'lucide-react';
+import { useEffect, useState } from 'react';
 import {
 	type Control,
 	useFieldArray,
@@ -9,6 +16,7 @@ import {
 } from 'react-hook-form';
 import { toast } from 'sonner';
 import { z } from 'zod';
+import type { CatalogOption } from '@/_types/option';
 import type { Product } from '@/_types/product';
 import type { CreateProductInput } from '@/api/product-service';
 import { Button } from '@/components/ui/button';
@@ -36,26 +44,23 @@ import {
 	useCreateProductMutation,
 	useUpdateProductMutation,
 } from '@/hooks/api/useInventoryMutations';
+import { useOptions } from '@/hooks/api/useOptions';
 import { cn } from '@/lib/utils';
 import { getApiErrorMessage } from '@/utils/api-error';
-
-const optionSchema = z.object({
-	name: z.string().trim().min(1, 'Informe o nome'),
-	price: z.number().int().min(1, 'Maior que zero'),
-});
+import { formatOptionPrice, OptionPickerDialog } from './option-picker-dialog';
 
 const groupSchema = z
 	.object({
 		name: z.string().trim().min(1, 'Informe o nome do grupo'),
 		min: z.number().int().min(0, 'Mínimo 0'),
 		max: z.number().int().min(1, 'Mínimo 1'),
-		options: z.array(optionSchema).min(1, 'Adicione ao menos uma opção'),
+		optionIds: z.array(z.string()).min(1, 'Escolha ao menos uma opção'),
 	})
 	.refine((g) => g.min <= g.max, {
 		message: 'Não pode passar do máximo',
 		path: ['min'],
 	})
-	.refine((g) => g.max <= g.options.length, {
+	.refine((g) => g.max <= g.optionIds.length, {
 		message: 'Maior que o número de opções',
 		path: ['max'],
 	});
@@ -87,7 +92,7 @@ const toFormValues = (product: Product): ProductFormValues => ({
 		name: m.name,
 		min: m.min_selections,
 		max: m.max_selections,
-		options: m.options.map((o) => ({ name: o.name, price: o.price })),
+		optionIds: m.options.map((o) => o.id),
 	})),
 });
 
@@ -124,13 +129,20 @@ const NumberField = ({
 const GroupFields = ({
 	control,
 	index,
+	catalog,
+	blockedIds,
 	onRemove,
 }: {
 	control: Control<ProductFormValues>;
 	index: number;
+	/** Catalog options by id, to show name, category and current price. */
+	catalog: Map<string, CatalogOption>;
+	/** Options already picked in the product's other groups. */
+	blockedIds: Set<string>;
 	onRemove: () => void;
 }) => {
-	const options = useFieldArray({ control, name: `groups.${index}.options` });
+	const [isPickerOpen, setIsPickerOpen] = useState(false);
+	const name = useWatch({ control, name: `groups.${index}.name` });
 	const min = useWatch({ control, name: `groups.${index}.min` });
 	const max = useWatch({ control, name: `groups.${index}.max` });
 
@@ -192,68 +204,110 @@ const GroupFields = ({
 				{describeRule(min, max)}
 			</p>
 
-			<div className="mt-3 flex flex-col gap-2">
-				{options.fields.map((option, optionIndex) => (
-					<div
-						key={option.id}
-						className="grid grid-cols-[1fr_150px_auto] items-start gap-2"
-					>
-						<FormField
-							control={control}
-							name={`groups.${index}.options.${optionIndex}.name`}
-							render={({ field }) => (
-								<FormItem>
-									<FormControl>
-										<Input
-											aria-label="Nome da opção"
-											placeholder="Nome da opção"
-											{...field}
-										/>
-									</FormControl>
-									<FormMessage className="text-xs" />
-								</FormItem>
+			<FormField
+				control={control}
+				name={`groups.${index}.optionIds`}
+				render={({ field }) => {
+					const move = (from: number, to: number) => {
+						const next = [...field.value];
+						const [item] = next.splice(from, 1);
+						next.splice(to, 0, item);
+						field.onChange(next);
+					};
+
+					return (
+						<FormItem className="mt-3 gap-2">
+							{field.value.length > 0 && (
+								<ul className="divide-y divide-line overflow-hidden rounded-lg border border-line bg-white">
+									{field.value.map((id, position) => {
+										const option = catalog.get(id);
+										return (
+											<li
+												key={id}
+												className="flex items-center gap-2 py-1.5 pr-1.5 pl-3.5"
+											>
+												<span className="min-w-0 flex-1">
+													<span className="block truncate text-sm font-medium">
+														{option?.name ?? 'Carregando…'}
+													</span>
+													{option && (
+														<span className="block text-xs text-muted-foreground">
+															{option.category_name}
+														</span>
+													)}
+												</span>
+												{option && (
+													<span className="tabular shrink-0 text-sm font-semibold">
+														{formatOptionPrice(option.price)}
+													</span>
+												)}
+												<span className="flex shrink-0">
+													<Button
+														type="button"
+														variant="ghost"
+														size="icon-xs"
+														aria-label="Subir opção"
+														className="text-muted-foreground"
+														disabled={position === 0}
+														onClick={() => move(position, position - 1)}
+													>
+														<ChevronUp />
+													</Button>
+													<Button
+														type="button"
+														variant="ghost"
+														size="icon-xs"
+														aria-label="Descer opção"
+														className="text-muted-foreground"
+														disabled={position === field.value.length - 1}
+														onClick={() => move(position, position + 1)}
+													>
+														<ChevronDown />
+													</Button>
+													<Button
+														type="button"
+														variant="ghost"
+														size="icon-xs"
+														aria-label="Tirar opção do grupo"
+														className="text-muted-foreground hover:bg-destructive/10 hover:text-destructive"
+														onClick={() =>
+															field.onChange(
+																field.value.filter((other) => other !== id),
+															)
+														}
+													>
+														<X />
+													</Button>
+												</span>
+											</li>
+										);
+									})}
+								</ul>
 							)}
-						/>
-						<FormField
-							control={control}
-							name={`groups.${index}.options.${optionIndex}.price`}
-							render={({ field }) => (
-								<FormItem>
-									<FormControl>
-										<CurrencyInput
-											aria-label="Preço adicional"
-											value={field.value}
-											onChange={field.onChange}
-										/>
-									</FormControl>
-									<FormMessage className="text-xs" />
-								</FormItem>
-							)}
-						/>
-						<Button
-							type="button"
-							variant="ghost"
-							size="icon"
-							aria-label="Remover opção"
-							className="text-muted-foreground hover:bg-destructive/10 hover:text-destructive"
-							disabled={options.fields.length === 1}
-							onClick={() => options.remove(optionIndex)}
-						>
-							<X />
-						</Button>
-					</div>
-				))}
-				<Button
-					type="button"
-					variant="ghost"
-					size="sm"
-					className="self-start text-primary hover:text-primary"
-					onClick={() => options.append({ name: '', price: 0 })}
-				>
-					<Plus />
-					Adicionar opção
-				</Button>
-			</div>
+							<Button
+								type="button"
+								variant="ghost"
+								size="sm"
+								className="self-start text-primary hover:text-primary"
+								onClick={() => setIsPickerOpen(true)}
+							>
+								<ListPlus />
+								{field.value.length ? 'Alterar opções' : 'Escolher opções'}
+							</Button>
+							<FormMessage className="text-xs" />
+
+							<OptionPickerDialog
+								open={isPickerOpen}
+								onOpenChange={setIsPickerOpen}
+								groupName={name}
+								selectedIds={field.value}
+								blockedIds={blockedIds}
+								onConfirm={field.onChange}
+							/>
+						</FormItem>
+					);
+				}}
+			/>
 		</div>
 	);
 };
@@ -278,6 +332,17 @@ export const ProductFormDialog = ({
 		defaultValues: EMPTY,
 	});
 	const groups = useFieldArray({ control: form.control, name: 'groups' });
+	const groupValues = useWatch({ control: form.control, name: 'groups' });
+	const options = useOptions({ enabled: open });
+	const catalog = new Map(
+		(options.data?.data ?? []).map((option) => [option.id, option]),
+	);
+
+	// What every other group already uses, to keep an option to one group.
+	const blockedFor = (index: number) =>
+		new Set(
+			(groupValues ?? []).flatMap((g, i) => (i === index ? [] : g.optionIds)),
+		);
 
 	// Load the product being edited each time the dialog opens.
 	useEffect(() => {
@@ -300,10 +365,7 @@ export const ProductFormDialog = ({
 				type: g.max === 1 ? 'UNICO' : 'MULTIPLO',
 				min_selections: g.min,
 				max_selections: g.max,
-				options: g.options.map((o) => ({
-					name: o.name.trim(),
-					price: o.price,
-				})),
+				option_ids: g.optionIds,
 			})),
 		};
 
@@ -473,6 +535,8 @@ export const ProductFormDialog = ({
 										key={group.id}
 										control={form.control}
 										index={index}
+										catalog={catalog}
+										blockedIds={blockedFor(index)}
 										onRemove={() => groups.remove(index)}
 									/>
 								))}
@@ -485,7 +549,7 @@ export const ProductFormDialog = ({
 											name: '',
 											min: 0,
 											max: 1,
-											options: [{ name: '', price: 0 }],
+											optionIds: [],
 										})
 									}
 								>

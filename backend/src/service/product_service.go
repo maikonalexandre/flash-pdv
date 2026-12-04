@@ -19,10 +19,11 @@ type ProductService interface {
 type productService struct {
 	repo         repository.ProductRepository
 	categoryRepo repository.CategoryRepository
+	optionRepo   repository.OptionRepository
 }
 
-func NewProductService(repo repository.ProductRepository, categoryRepo repository.CategoryRepository) ProductService {
-	return &productService{repo: repo, categoryRepo: categoryRepo}
+func NewProductService(repo repository.ProductRepository, categoryRepo repository.CategoryRepository, optionRepo repository.OptionRepository) ProductService {
+	return &productService{repo: repo, categoryRepo: categoryRepo, optionRepo: optionRepo}
 }
 
 func (s *productService) Create(input dto.CreateProductInput) error {
@@ -43,12 +44,17 @@ func (s *productService) Create(input dto.CreateProductInput) error {
 		categories = response
 	}
 
+	modifiersGroups, err := s.buildModifiersGroups(input.Modifiers)
+	if err != nil {
+		return err
+	}
+
 	product := &model.Product{
 		Name:            input.Name,
 		Description:     input.Description,
 		Price:           input.Price,
 		Categories:      categories,
-		ModifiersGroups: buildModifiersGroups(input.Modifiers),
+		ModifiersGroups: modifiersGroups,
 	}
 
 	// GORM persiste produto, grupos de modificadores e opções em uma única transação
@@ -67,29 +73,60 @@ func (s *productService) Update(id uuid.UUID, input dto.UpdateProductInput) erro
 		categories = response
 	}
 
+	modifiersGroups, err := s.buildModifiersGroups(input.Modifiers)
+	if err != nil {
+		return err
+	}
+
 	product := &model.Product{
 		Base:            model.Base{ID: id},
 		Name:            input.Name,
 		Description:     input.Description,
 		Price:           input.Price,
 		Categories:      categories,
-		ModifiersGroups: buildModifiersGroups(input.Modifiers),
+		ModifiersGroups: modifiersGroups,
 	}
 
 	// O repositório substitui campos, categorias e grupos em uma única transação
 	return s.repo.Update(product)
 }
 
-func buildModifiersGroups(input []*dto.CreateModifiersGroupInput) []model.ModifiersGroup {
+// buildModifiersGroups liga os grupos às opções do cadastro. Uma opção só pode
+// aparecer uma vez por produto: é assim que o pedido sabe em qual grupo contá-la.
+func (s *productService) buildModifiersGroups(input []*dto.CreateModifiersGroupInput) ([]model.ModifiersGroup, error) {
+	ids := []uuid.UUID{}
+	seen := make(map[uuid.UUID]bool)
+
+	for _, m := range input {
+		for _, id := range m.OptionIDs {
+			if seen[id] {
+				return nil, model.ErrOptionRepeatedInProduct
+			}
+			seen[id] = true
+			ids = append(ids, id)
+		}
+	}
+
+	if len(ids) > 0 {
+		found, err := s.optionRepo.FindManyByIds(ids)
+		if err != nil {
+			return nil, err
+		}
+
+		if len(found) != len(ids) {
+			return nil, model.ErrOptionNotFound
+		}
+	}
+
 	modifiersGroups := make([]model.ModifiersGroup, len(input))
 
 	for i, m := range input {
-		options := make([]model.Option, len(m.Options))
+		options := make([]model.ModifiersGroupOption, len(m.OptionIDs))
 
-		for k, op := range m.Options {
-			options[k] = model.Option{
-				Name:  op.Name,
-				Price: op.Price,
+		for k, id := range m.OptionIDs {
+			options[k] = model.ModifiersGroupOption{
+				OptionID: id,
+				Position: uint(k),
 			}
 		}
 
@@ -98,11 +135,12 @@ func buildModifiersGroups(input []*dto.CreateModifiersGroupInput) []model.Modifi
 			Type:          m.Type,
 			MinSelections: m.MinSelections,
 			MaxSelections: m.MaxSelections,
+			Position:      uint(i),
 			Options:       options,
 		}
 	}
 
-	return modifiersGroups
+	return modifiersGroups, nil
 }
 
 func (s *productService) Delete(id string) error {
@@ -123,11 +161,11 @@ func (s *productService) List(filters model.ProductFilters) ([]dto.ProductOutput
 		for k, m := range output[i].ModifiersGroups {
 			options := make([]*dto.OptionsOutput, len(m.Options))
 
-			for l, op := range m.Options {
+			for l, link := range m.Options {
 				options[l] = &dto.OptionsOutput{
-					ID:    op.ID,
-					Name:  op.Name,
-					Price: op.Price,
+					ID:    link.OptionID,
+					Name:  link.Option.Name,
+					Price: link.Option.Price,
 				}
 			}
 
