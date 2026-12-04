@@ -107,7 +107,7 @@ export const ProductComplementsForm = ({
 				)}
 			</div>
 
-			<div className="scroll-thin -mx-1 flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto px-1">
+			<div className="scroll-thin -mr-4 -ml-1 flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto pr-4 pl-1">
 				{product.modifiers.map((modifier, groupIndex) => {
 					const single = modifier.max_selections === 1;
 					const selectedCount = selections[groupIndex]?.length ?? 0;
