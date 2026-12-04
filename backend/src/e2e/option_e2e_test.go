@@ -198,6 +198,16 @@ func TestOption_E2E(t *testing.T) {
 		assert.Equal(t, catupiry.ID, options[0].ID)
 	})
 
+	t.Run("should filter options ignoring accents, spaces and punctuation", func(t *testing.T) {
+		options := listOptions(t, "?name=bordade+CATUPIRY")
+		assert.Len(t, options, 1)
+		assert.Equal(t, catupiry.ID, options[0].ID)
+
+		options = listOptions(t, "?name=Mal-pássado")
+		assert.Len(t, options, 1)
+		assert.Equal(t, "Mal passado", options[0].Name)
+	})
+
 	t.Run("should update the option price in every product that uses it", func(t *testing.T) {
 		// Pedido fechado antes da mudança guarda o preço antigo.
 		operator := seedOperator(t, db, "option_price")

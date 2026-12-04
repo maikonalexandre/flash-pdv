@@ -9,6 +9,7 @@ import (
 	"flash-pdv/src/service"
 	"fmt"
 	"net/http"
+	"net/url"
 
 	"testing"
 
@@ -361,6 +362,31 @@ func TestProduct_E2E(t *testing.T) {
 		res := executeRequest(r, http.MethodGet, "/api/product/list?name=HAMB", nil)
 		assert.Equal(t, http.StatusOK, res.Code)
 
+		var body struct {
+			Data []dto.ProductOutput `json:"data"`
+		}
+		assert.NoError(t, json.Unmarshal(res.Body.Bytes(), &body))
+		assert.Len(t, body.Data, 1)
+		assert.Equal(t, burger.ID, body.Data[0].ID)
+	})
+
+	t.Run("should filter products ignoring accents, spaces and punctuation", func(t *testing.T) {
+		xBacon := seedProduct(t, db, "X-Bacon", 2990)
+
+		for _, term := range []string{"xbacon", "X bacon", "x-bácon", "XBACON"} {
+			res := executeRequest(r, http.MethodGet, "/api/product/list?name="+url.QueryEscape(term), nil)
+			assert.Equal(t, http.StatusOK, res.Code)
+
+			var body struct {
+				Data []dto.ProductOutput `json:"data"`
+			}
+			assert.NoError(t, json.Unmarshal(res.Body.Bytes(), &body))
+			if assert.Len(t, body.Data, 1, term) {
+				assert.Equal(t, xBacon.ID, body.Data[0].ID, term)
+			}
+		}
+
+		res := executeRequest(r, http.MethodGet, "/api/product/list?name=hamburguer", nil)
 		var body struct {
 			Data []dto.ProductOutput `json:"data"`
 		}

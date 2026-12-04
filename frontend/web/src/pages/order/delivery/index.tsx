@@ -19,6 +19,7 @@ import { cn } from '@/lib/utils';
 import { formatDeliveryAddress } from '@/utils/address';
 import { toDecimalCurrency } from '@/utils/currency';
 import { ORDER_STATUS_STYLES } from '@/utils/order-status';
+import { matchesSearch } from '@/utils/search';
 
 const ACTIVE_STATUSES = 'ABERTO,CONFIRMADO,EM_PREPARO,PRONTO,SAIU_ENTREGA';
 
@@ -35,7 +36,7 @@ export const Delivery = () => {
 	});
 
 	const filteredOrders = orders.data?.data.filter((order) =>
-		(order.client_name ?? '').toLowerCase().includes(searchTerm.toLowerCase()),
+		matchesSearch(order.client_name ?? '', searchTerm),
 	);
 
 	const handleCreateOrder = async (values: DeliveryInfoFormValues) => {

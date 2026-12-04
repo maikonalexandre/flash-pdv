@@ -16,13 +16,8 @@ import { EmptyState, SearchField } from '@/components/workspace';
 import { useOptionCategories, useOptions } from '@/hooks/api/useOptions';
 import { cn } from '@/lib/utils';
 import { toDecimalCurrency } from '@/utils/currency';
+import { matchesSearch } from '@/utils/search';
 import { OptionFormDialog } from './option-form-dialog';
-
-const normalize = (text: string) =>
-	text
-		.normalize('NFD')
-		.replace(/\p{Diacritic}/gu, '')
-		.toLowerCase();
 
 export const formatOptionPrice = (price: number) =>
 	price === 0 ? 'Grátis' : `+ ${toDecimalCurrency(price)}`;
@@ -62,11 +57,10 @@ export const OptionPickerDialog = ({
 		setSearch('');
 	}, [open]);
 
-	const query = normalize(search.trim());
 	const list = (options.data?.data ?? []).filter(
 		(o) =>
 			(!categoryId || o.category_id === categoryId) &&
-			(!query || normalize(o.name).includes(query)),
+			matchesSearch(o.name, search),
 	);
 
 	// New picks go to the end, keeping the order already set for the group.

@@ -3,6 +3,7 @@ package repository
 import (
 	"errors"
 	"flash-pdv/src/model"
+	"flash-pdv/src/utils"
 
 	"github.com/google/uuid"
 	"gorm.io/gorm"
@@ -104,8 +105,9 @@ func (r *productRepository) List(filters model.ProductFilters) ([]model.Product,
 		Preload("Categories").
 		Scopes(preloadModifiers)
 
-	if filters.Name != "" {
-		query = query.Where("name ILIKE ?", "%"+filters.Name+"%")
+	// Ignora acentos, maiúsculas e pontuação: "xbacon" encontra "X-Bacon".
+	if term := utils.NormalizeSearch(filters.Name); term != "" {
+		query = query.Where(utils.SearchableColumn("name")+" LIKE ?", "%"+term+"%")
 	}
 
 	if filters.CategoryID != "" {

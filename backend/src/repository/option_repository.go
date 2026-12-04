@@ -3,6 +3,7 @@ package repository
 import (
 	"errors"
 	"flash-pdv/src/model"
+	"flash-pdv/src/utils"
 
 	"github.com/google/uuid"
 	"gorm.io/gorm"
@@ -117,8 +118,9 @@ func (r *optionRepository) List(filters model.OptionFilters) ([]model.Option, er
 
 	query := r.db.Model(&model.Option{}).Preload("OptionCategory").Order("name")
 
-	if filters.Name != "" {
-		query = query.Where("name ILIKE ?", "%"+filters.Name+"%")
+	// Ignora acentos, maiúsculas e pontuação: "xbacon" encontra "X-Bacon".
+	if term := utils.NormalizeSearch(filters.Name); term != "" {
+		query = query.Where(utils.SearchableColumn("name")+" LIKE ?", "%"+term+"%")
 	}
 
 	if filters.OptionCategoryID != "" {
