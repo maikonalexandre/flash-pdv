@@ -34,6 +34,7 @@ import {
 	SelectTrigger,
 	SelectValue,
 } from '@/components/ui/select';
+import { cn } from '@/lib/utils';
 import { toDecimalCurrency } from '@/utils/currency';
 
 const PAYMENT_METHODS: {
@@ -163,19 +164,26 @@ export const CloseOrderDialog = ({
 		<Dialog open={open} onOpenChange={handleOpenChange}>
 			<DialogContent className="sm:max-w-xl">
 				<DialogHeader>
-					<DialogTitle>Fechar pedido</DialogTitle>
+					<DialogTitle>Fechar conta</DialogTitle>
 					<DialogDescription>
-						Informe como o cliente pagou. É possível dividir entre mais de um
-						método.
+						Informe como o cliente pagou. Dá para dividir entre mais de uma
+						forma de pagamento.
 					</DialogDescription>
 				</DialogHeader>
+
+				<div className="flex items-baseline justify-between rounded-xl border border-line bg-muted px-5 py-4">
+					<span className="text-sm text-muted-foreground">Total a receber</span>
+					<span className="figure text-[32px] font-bold leading-none">
+						{toDecimalCurrency(order.total_price)}
+					</span>
+				</div>
 
 				<Form {...form}>
 					<form
 						onSubmit={form.handleSubmit(handleSubmit)}
 						className="flex flex-col gap-4"
 					>
-						<div className="flex flex-col gap-3">
+						<div className="scroll-thin -mx-1 flex max-h-[38vh] flex-col gap-2.5 overflow-y-auto px-1">
 							{fields.map((field, index) => {
 								const method = paymentRows?.[index]?.method;
 								const amount = Number(paymentRows?.[index]?.amount) || 0;
@@ -187,7 +195,7 @@ export const CloseOrderDialog = ({
 								return (
 									<div
 										key={field.id}
-										className="rounded-lg border border-zinc-200 p-3"
+										className="rounded-xl border border-line bg-muted p-3"
 									>
 										<div className="flex items-start gap-2">
 											<FormField
@@ -195,9 +203,7 @@ export const CloseOrderDialog = ({
 												name={`payments.${index}.method`}
 												render={({ field: methodField }) => (
 													<FormItem className="flex-1">
-														<FormLabel className="text-zinc-700">
-															Método
-														</FormLabel>
+														<FormLabel>Forma de pagamento</FormLabel>
 														<Select
 															value={methodField.value}
 															onValueChange={methodField.onChange}
@@ -210,7 +216,7 @@ export const CloseOrderDialog = ({
 															<SelectContent>
 																{PAYMENT_METHODS.map((m) => (
 																	<SelectItem key={m.value} value={m.value}>
-																		<m.icon size={14} className="text-zinc-500" />
+																		<m.icon size={14} />
 																		{m.label}
 																	</SelectItem>
 																))}
@@ -225,9 +231,7 @@ export const CloseOrderDialog = ({
 												name={`payments.${index}.amount`}
 												render={({ field: amountField }) => (
 													<FormItem className="flex-1">
-														<FormLabel className="text-zinc-700">
-															Valor
-														</FormLabel>
+														<FormLabel>Valor</FormLabel>
 														<FormControl>
 															<CurrencyInput
 																value={amountField.value}
@@ -244,7 +248,8 @@ export const CloseOrderDialog = ({
 													type="button"
 													variant="ghost"
 													size="icon-xs"
-													className="mt-6 text-zinc-400 hover:text-destructive"
+													aria-label="Remover pagamento"
+													className="mt-[26px] size-10 text-muted-foreground hover:bg-destructive/10 hover:text-destructive"
 													onClick={() => remove(index)}
 												>
 													<Trash2 size={14} />
@@ -259,9 +264,7 @@ export const CloseOrderDialog = ({
 													name={`payments.${index}.amountReceived`}
 													render={({ field: receivedField }) => (
 														<FormItem>
-															<FormLabel className="text-zinc-700">
-																Valor recebido
-															</FormLabel>
+															<FormLabel>Valor recebido em dinheiro</FormLabel>
 															<FormControl>
 																<CurrencyInput
 																	value={receivedField.value ?? 0}
@@ -274,8 +277,11 @@ export const CloseOrderDialog = ({
 												/>
 
 												{amountReceived > 0 && change > 0 && (
-													<p className="mt-1.5 text-xs text-emerald-600">
-														Troco: {toDecimalCurrency(change)}
+													<p className="mt-2 flex items-baseline justify-between rounded-lg bg-white px-3 py-2 text-sm">
+														<span className="text-muted-foreground">Troco</span>
+														<span className="figure text-lg font-bold text-success">
+															{toDecimalCurrency(change)}
+														</span>
 													</p>
 												)}
 											</div>
@@ -290,39 +296,36 @@ export const CloseOrderDialog = ({
 							variant="outline"
 							size="sm"
 							className="gap-2 self-start"
-							onClick={() => append({ method: 'PIX', amount: 0 })}
+							onClick={() =>
+								append({
+									method: 'PIX',
+									amount: Math.max(remainingInCents, 0),
+								})
+							}
 						>
 							<Plus size={14} />
-							Adicionar pagamento
+							Dividir pagamento
 						</Button>
 
-						<div className="flex flex-col gap-1 rounded-lg bg-zinc-50 p-3 text-sm">
-							<div className="flex justify-between">
-								<span className="text-zinc-500">Total do pedido</span>
-								<span className="font-medium text-zinc-800">
-									{toDecimalCurrency(order.total_price)}
-								</span>
-							</div>
-							<div className="flex justify-between">
-								<span className="text-zinc-500">Informado</span>
-								<span className="font-medium text-zinc-800">
+						<div className="flex items-center justify-between gap-4 border-t border-line pt-4 text-sm">
+							<span className="text-muted-foreground">
+								Informado{' '}
+								<strong className="tabular font-semibold text-ink">
 									{toDecimalCurrency(informedInCents)}
-								</span>
-							</div>
-							<div className="flex justify-between">
-								<span className="text-zinc-500">
-									{remainingInCents >= 0 ? 'Restante' : 'Excedente'}
-								</span>
-								<span
-									className={
-										remainingInCents === 0
-											? 'font-medium text-emerald-600'
-											: 'font-medium text-amber-600'
-									}
-								>
-									{toDecimalCurrency(Math.abs(remainingInCents))}
-								</span>
-							</div>
+								</strong>
+							</span>
+							<span
+								className={cn(
+									'tabular rounded-md px-2 py-1 font-semibold',
+									remainingInCents === 0
+										? 'bg-primary/10 text-primary'
+										: 'bg-busy-soft text-busy-ink',
+								)}
+							>
+								{remainingInCents === 0
+									? 'Valor completo'
+									: `${remainingInCents > 0 ? 'Faltam' : 'Sobram'} ${toDecimalCurrency(Math.abs(remainingInCents))}`}
+							</span>
 						</div>
 
 						{form.formState.errors.payments?.root?.message && (
@@ -335,12 +338,18 @@ export const CloseOrderDialog = ({
 							<Button
 								type="button"
 								variant="outline"
+								size="lg"
 								onClick={() => handleOpenChange(false)}
 							>
-								Cancelar
+								Voltar
 							</Button>
-							<Button type="submit" disabled={isSubmitting}>
-								Confirmar fechamento
+							<Button
+								type="submit"
+								size="lg"
+								className="min-w-48"
+								disabled={isSubmitting}
+							>
+								Fechar conta
 							</Button>
 						</DialogFooter>
 					</form>

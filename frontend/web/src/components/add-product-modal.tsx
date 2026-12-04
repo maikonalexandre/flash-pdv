@@ -1,14 +1,16 @@
 import { useQueryClient } from '@tanstack/react-query';
 import axios from 'axios';
-import { Minus, Plus, Search, ShoppingCart, X } from 'lucide-react';
+import { ShoppingCart } from 'lucide-react';
 import { useState } from 'react';
 import { toast } from 'sonner';
 import type { Order } from '@/_types/order';
 import type { Product } from '@/_types/product';
 import type { AddOrderProductInput } from '@/api/order-service';
 import { OrderService } from '@/api/order-service';
+import { CartLine } from '@/components/order-lines';
 import { ProductCategoryFilter } from '@/components/product-category-filter';
 import { ProductComplementsForm } from '@/components/product-complements-form';
+import { ProductGrid, ProductTile } from '@/components/product-tile';
 import { Button } from '@/components/ui/button';
 import {
 	Dialog,
@@ -17,6 +19,7 @@ import {
 	DialogHeader,
 	DialogTitle,
 } from '@/components/ui/dialog';
+import { EmptyState, SearchField } from '@/components/workspace';
 import { useAddProductsMutation } from '@/hooks/api/useAddProductsMutation';
 import { useCategories } from '@/hooks/api/useCategories';
 import { useProducts } from '@/hooks/api/useProducts';
@@ -96,6 +99,29 @@ export const AddProductModal = ({
 		setStep('complements');
 	};
 
+	const handleQuickAdd = (product: Product) => {
+		const item: CartItem = {
+			key: buildCartItemKey(product.id, undefined, []),
+			productId: product.id,
+			name: product.name,
+			description: product.description,
+			unitPrice: product.price,
+			amount: 1,
+			notes: undefined,
+			options: [],
+		};
+		setCart((prev) => {
+			const existingIndex = prev.findIndex((c) => c.key === item.key);
+			if (existingIndex === -1) return [...prev, item];
+			const next = [...prev];
+			next[existingIndex] = {
+				...next[existingIndex],
+				amount: next[existingIndex].amount + 1,
+			};
+			return next;
+		});
+	};
+
 	const handleConfirmComplements = (selection: {
 		amount: number;
 		notes: string;
@@ -154,6 +180,17 @@ export const AddProductModal = ({
 	};
 
 	const cartTotal = cart.reduce((sum, item) => sum + cartItemTotal(item), 0);
+	const cartUnits = cart.reduce((sum, item) => sum + item.amount, 0);
+	const quantityByProduct = cart.reduce<Record<string, number>>((map, item) => {
+		map[item.productId] = (map[item.productId] ?? 0) + item.amount;
+		return map;
+	}, {});
+	const orderLabel =
+		order.type === 'MESA'
+			? `mesa ${order.table_number}`
+			: order.type === 'COMANDA'
+				? `comanda ${order.command_number}`
+				: `pedido #${order.number}`;
 
 	const handleConfirmOrder = () => {
 		const productsToAdd: AddOrderProductInput[] = cart.map((item) => ({
@@ -174,7 +211,7 @@ export const AddProductModal = ({
 					// and clear the cart immediately so a failure in the refresh below
 					// can never leave a stale "Confirmar pedido" button for the operator
 					// to double-click into a duplicate submission.
-					toast.success('Itens adicionados ao pedido!');
+					toast.success('Itens lançados no pedido');
 					handleOpenChange(false);
 					queryClient.invalidateQueries({ queryKey: ['orders'] });
 
@@ -193,12 +230,12 @@ export const AddProductModal = ({
 				onError: (error) => {
 					console.error(error);
 					if (axios.isAxiosError(error)) {
-						toast.error('Erro ao adicionar itens ao pedido', {
+						toast.error('Não foi possível lançar os itens', {
 							description: error.response?.data?.message,
 						});
 						return;
 					}
-					toast.error('Erro ao adicionar itens ao pedido');
+					toast.error('Não foi possível lançar os itens');
 				},
 			},
 		);
@@ -206,124 +243,105 @@ export const AddProductModal = ({
 
 	return (
 		<Dialog open={open} onOpenChange={handleOpenChange}>
-			<DialogContent className="sm:max-w-3xl h-[80vh] flex flex-col">
+			<DialogContent className="flex h-[88vh] flex-col gap-0 p-0 sm:max-w-[min(1080px,calc(100%-2rem))]">
 				{step === 'catalog' && (
-					<>
-						<DialogHeader>
-							<DialogTitle>Adicionar item</DialogTitle>
-							<DialogDescription>
-								Escolha um produto para adicionar ao pedido.
-							</DialogDescription>
-						</DialogHeader>
+					<div className="flex min-h-0 flex-1">
+						<div className="flex min-w-0 flex-1 flex-col gap-4 p-6 pb-0">
+							<DialogHeader>
+								<DialogTitle>Adicionar itens</DialogTitle>
+								<DialogDescription>
+									Toque em um produto para lançar 1 unidade na {orderLabel}.
+								</DialogDescription>
+							</DialogHeader>
 
-						<div className="flex items-center gap-2 bg-zinc-50 rounded-lg px-3 py-2">
-							<Search size={16} className="text-zinc-400" />
-							<input
-								placeholder="Buscar produto..."
-								className="bg-transparent border-none focus:outline-none text-sm w-full"
+							<SearchField
+								autoFocus
+								placeholder="Buscar produto pelo nome"
 								value={searchInput}
 								onChange={(e) => {
 									setSearchInput(e.target.value);
 									debouncedSetSearch();
 								}}
 							/>
+
+							<ProductCategoryFilter
+								categories={categories.data?.data ?? []}
+								selectedCategoryId={categoryId}
+								onSelect={setCategoryId}
+							/>
+
+							<ProductGrid>
+								{products.data?.data.map((product) => (
+									<ProductTile
+										key={product.id}
+										product={product}
+										quantity={quantityByProduct[product.id]}
+										onAdd={handleQuickAdd}
+										onCustomize={handleSelectProduct}
+									/>
+								))}
+							</ProductGrid>
 						</div>
 
-						<ProductCategoryFilter
-							categories={categories.data?.data ?? []}
-							selectedCategoryId={categoryId}
-							onSelect={setCategoryId}
-						/>
-
-						<div className="grid grid-cols-3 gap-3 flex-1 min-h-0 overflow-y-auto content-start">
-							{products.data?.data.map((product) => (
-								<button
-									key={product.id}
-									type="button"
-									onClick={() => handleSelectProduct(product)}
-									className="text-left rounded-lg border p-3 hover:bg-zinc-50"
-								>
-									<p className="font-medium">{product.name}</p>
-									<p className="text-sm text-zinc-500">
-										{toDecimalCurrency(product.price)}
-									</p>
-								</button>
-							))}
-						</div>
-
-						{cart.length > 0 && (
-							<div className="border-t pt-3 shrink-0">
-								<p className="flex items-center gap-2 font-medium mb-2">
-									<ShoppingCart size={16} className="text-zinc-500" />
-									Carrinho
-								</p>
-								<div className="flex flex-col gap-2 max-h-40 overflow-y-auto">
+						<div className="flex w-[340px] shrink-0 flex-col border-l border-line bg-muted">
+							<p className="shrink-0 px-5 pt-6 pb-2 font-semibold">
+								A lançar
+								{cartUnits > 0 && (
+									<span className="tabular ml-1.5 font-normal text-muted-foreground">
+										({cartUnits})
+									</span>
+								)}
+							</p>
+							{cart.length > 0 ? (
+								<ul className="scroll-thin min-h-0 flex-1 divide-y divide-line overflow-y-auto px-5">
 									{cart.map((item) => (
-										<div
+										<CartLine
 											key={item.key}
-											className="flex items-center justify-between gap-2 text-sm"
-										>
-											<div>
-												<p>{item.name}</p>
-												{item.options.map((o) => (
-													<p key={o.id} className="text-xs text-zinc-400">
-														- {o.name}
-													</p>
-												))}
-											</div>
-											<div className="flex items-center gap-2">
-												<Button
-													type="button"
-													variant="outline"
-													size="icon-xs"
-													onClick={() => handleDecrementCartItem(item.key)}
-												>
-													<Minus size={12} />
-												</Button>
-												<span className="w-4 text-center">{item.amount}</span>
-												<Button
-													type="button"
-													variant="outline"
-													size="icon-xs"
-													onClick={() => handleIncrementCartItem(item.key)}
-												>
-													<Plus size={12} />
-												</Button>
-												<Button
-													type="button"
-													variant="ghost"
-													size="icon-xs"
-													onClick={() => handleRemoveCartItem(item.key)}
-												>
-													<X size={12} />
-												</Button>
-											</div>
-										</div>
+											name={item.name}
+											amount={item.amount}
+											total={cartItemTotal(item)}
+											options={item.options}
+											notes={item.notes}
+											onIncrement={() => handleIncrementCartItem(item.key)}
+											onDecrement={() => handleDecrementCartItem(item.key)}
+											onRemove={() => handleRemoveCartItem(item.key)}
+										/>
 									))}
-								</div>
-
+								</ul>
+							) : (
+								<EmptyState
+									icon={ShoppingCart}
+									title="Nada para lançar"
+									description="Os produtos escolhidos aparecem aqui antes de ir para o pedido."
+								/>
+							)}
+							<div className="shrink-0 border-t border-line p-5">
 								<Button
 									type="button"
-									className="w-full mt-3"
-									disabled={addProductsMutation.isPending}
+									size="lg"
+									className="w-full justify-between"
+									disabled={!cart.length || addProductsMutation.isPending}
 									onClick={handleConfirmOrder}
 								>
-									Confirmar pedido ({toDecimalCurrency(cartTotal)})
+									Lançar no pedido
+									<span className="tabular">
+										{toDecimalCurrency(cartTotal)}
+									</span>
 								</Button>
 							</div>
-						)}
-					</>
+						</div>
+					</div>
 				)}
 
 				{step === 'complements' && selectedProduct && (
-					<>
+					<div className="mx-auto flex min-h-0 w-full max-w-xl flex-1 flex-col gap-4 p-6">
 						<DialogHeader>
-							<DialogTitle>Complementos</DialogTitle>
+							<DialogTitle>Opções do produto</DialogTitle>
 							<DialogDescription>
-								Selecione os complementos e a quantidade.
+								Escolha as opções, a quantidade e anote observações.
 							</DialogDescription>
 						</DialogHeader>
-						<div className="flex-1 min-h-0 flex flex-col">
+						<div className="flex min-h-0 flex-1 flex-col">
 							<ProductComplementsForm
 								product={selectedProduct}
 								onCancel={() => {
@@ -333,7 +351,7 @@ export const AddProductModal = ({
 								onConfirm={handleConfirmComplements}
 							/>
 						</div>
-					</>
+					</div>
 				)}
 			</DialogContent>
 		</Dialog>

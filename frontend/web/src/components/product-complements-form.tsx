@@ -1,6 +1,7 @@
-import { Check, Minus, Plus } from 'lucide-react';
+import { Check } from 'lucide-react';
 import { useState } from 'react';
 import type { Modifier, Option, Product } from '@/_types/product';
+import { Stepper } from '@/components/order-lines';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
 import { cn } from '@/lib/utils';
@@ -19,10 +20,10 @@ type ProductComplementsFormProps = {
 };
 
 const getSelectionHelpText = (modifier: Modifier) => {
-	if (modifier.max_selections === 1) return 'Selecione uma opção';
+	if (modifier.max_selections === 1) return 'Escolha 1';
 	if (modifier.min_selections > 0)
-		return `Selecione pelo menos ${modifier.min_selections} opções`;
-	return `Selecione até ${modifier.max_selections} opções`;
+		return `Escolha de ${modifier.min_selections} a ${modifier.max_selections}`;
+	return `Escolha até ${modifier.max_selections}`;
 };
 
 export const ProductComplementsForm = ({
@@ -78,107 +79,144 @@ export const ProductComplementsForm = ({
 		});
 	};
 
+	const selectedOptions = Object.values(selections).flat();
+	const unitTotal =
+		product.price + selectedOptions.reduce((sum, o) => sum + o.price, 0);
+	const missingRequired = product.modifiers.some(
+		(modifier, groupIndex) =>
+			(selections[groupIndex]?.length ?? 0) < modifier.min_selections,
+	);
+
 	const handleConfirm = () => {
-		onConfirm({ amount, notes, options: Object.values(selections).flat() });
+		onConfirm({ amount, notes, options: selectedOptions });
 	};
 
 	return (
-		<div className="flex flex-col h-full gap-4">
+		<div className="flex h-full flex-col gap-4">
 			<div className="shrink-0">
-				<h3 className="text-lg font-semibold">{product.name}</h3>
-				<p className="text-sm text-zinc-500 mt-1">{product.description}</p>
-				<p className="text-base font-semibold text-zinc-900 mt-3">
-					{toDecimalCurrency(product.price)}
-				</p>
+				<div className="flex items-baseline justify-between gap-4">
+					<h3 className="text-lg font-semibold leading-snug">{product.name}</h3>
+					<p className="tabular shrink-0 font-semibold">
+						{toDecimalCurrency(product.price)}
+					</p>
+				</div>
+				{product.description && (
+					<p className="mt-1 text-sm text-muted-foreground">
+						{product.description}
+					</p>
+				)}
 			</div>
 
-			<div className="flex flex-col gap-4 flex-1 min-h-0 overflow-y-auto">
-				{product.modifiers.map((modifier, groupIndex) => (
-					<div key={`modifier-${groupIndex}`}>
-						<div className="flex justify-between items-baseline">
-							<span className="font-medium">{modifier.name}</span>
-							<span className="text-xs text-zinc-400">
-								{getSelectionHelpText(modifier)}
-							</span>
-						</div>
-						<div className="mt-1 flex flex-col gap-1">
-							{modifier.options.map((option) => {
-								const isSelected = (selections[groupIndex] ?? []).some(
-									(o) => o.id === option.id,
-								);
+			<div className="scroll-thin -mx-1 flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto px-1">
+				{product.modifiers.map((modifier, groupIndex) => {
+					const single = modifier.max_selections === 1;
+					const selectedCount = selections[groupIndex]?.length ?? 0;
+					const pending = selectedCount < modifier.min_selections;
 
-								return (
-									<button
-										key={option.id}
-										type="button"
-										onClick={() => toggleOption(groupIndex, modifier, option)}
-										className={cn(
-											'flex items-center justify-between gap-2 rounded-md px-2 py-1.5 text-left',
-											isSelected ? 'bg-blue-50' : 'hover:bg-zinc-50',
-										)}
-									>
-										<span className="flex items-center gap-2">
-											<span
-												className={cn(
-													'flex size-4 shrink-0 items-center justify-center rounded-sm border',
-													isSelected
-														? 'bg-primary border-primary text-primary-foreground'
-														: 'border-input',
-												)}
-											>
-												{isSelected && <Check size={12} />}
+					return (
+						<fieldset key={`modifier-${groupIndex}`}>
+							<legend className="flex w-full items-baseline justify-between gap-2">
+								<span className="font-semibold">{modifier.name}</span>
+								<span
+									className={cn(
+										'text-xs font-medium',
+										pending ? 'text-busy-ink' : 'text-muted-foreground',
+									)}
+								>
+									{modifier.min_selections > 0 && 'Obrigatório, '}
+									{getSelectionHelpText(modifier).toLowerCase()}
+								</span>
+							</legend>
+							<div className="mt-2 flex flex-col overflow-hidden rounded-lg border border-line">
+								{modifier.options.map((option) => {
+									const isSelected = (selections[groupIndex] ?? []).some(
+										(o) => o.id === option.id,
+									);
+
+									return (
+										<button
+											key={option.id}
+											type="button"
+											aria-pressed={isSelected}
+											onClick={() => toggleOption(groupIndex, modifier, option)}
+											className={cn(
+												'flex min-h-11 items-center justify-between gap-3 border-b border-line px-3 text-left outline-none last:border-b-0 focus-visible:bg-accent',
+												isSelected ? 'bg-[#f3f9f6]' : 'hover:bg-muted',
+											)}
+										>
+											<span className="flex items-center gap-3">
+												<span
+													className={cn(
+														'flex size-[18px] shrink-0 items-center justify-center border-2 transition-colors',
+														single ? 'rounded-full' : 'rounded-[5px]',
+														isSelected
+															? 'border-primary bg-primary text-white'
+															: 'border-[#bcc4b9] bg-white',
+													)}
+												>
+													{isSelected &&
+														(single ? (
+															<span className="size-1.5 rounded-full bg-white" />
+														) : (
+															<Check size={12} strokeWidth={3} />
+														))}
+												</span>
+												{option.name}
 											</span>
-											{option.name}
-										</span>
-										<span className="text-sm text-zinc-500">
-											{toDecimalCurrency(option.price)}
-										</span>
-									</button>
-								);
-							})}
-						</div>
-					</div>
-				))}
+											{option.price > 0 && (
+												<span className="tabular text-sm text-muted-foreground">
+													+ {toDecimalCurrency(option.price)}
+												</span>
+											)}
+										</button>
+									);
+								})}
+							</div>
+						</fieldset>
+					);
+				})}
+
+				<div>
+					<label
+						htmlFor="product-notes"
+						className="text-[13px] font-medium text-muted-foreground"
+					>
+						Observações
+					</label>
+					<Textarea
+						id="product-notes"
+						className="mt-1.5"
+						placeholder="Ex.: sem cebola, ponto da carne"
+						value={notes}
+						onChange={(e) => setNotes(e.target.value)}
+					/>
+				</div>
 			</div>
 
-			<div className="shrink-0 border-t pt-4 flex flex-col gap-4">
-				<div className="flex items-center justify-between">
-					<span className="font-medium">Quantidade</span>
-					<div className="flex items-center gap-3">
-						<Button
-							type="button"
-							variant="outline"
-							size="icon-sm"
-							onClick={() => setAmount((a) => Math.max(1, a - 1))}
-						>
-							<Minus size={14} />
-						</Button>
-						<span className="w-6 text-center">{amount}</span>
-						<Button
-							type="button"
-							variant="outline"
-							size="icon-sm"
-							onClick={() => setAmount((a) => a + 1)}
-						>
-							<Plus size={14} />
-						</Button>
-					</div>
-				</div>
-
-				<Textarea
-					placeholder="Observações (opcional)"
-					value={notes}
-					onChange={(e) => setNotes(e.target.value)}
+			<div className="flex shrink-0 items-center gap-3 border-t border-line pt-4">
+				<Stepper
+					size="md"
+					value={amount}
+					label="quantidade"
+					onDecrement={() => setAmount((a) => Math.max(1, a - 1))}
+					onIncrement={() => setAmount((a) => a + 1)}
 				/>
-
-				<div className="flex gap-2 justify-end">
-					<Button type="button" variant="outline" onClick={onCancel}>
-						Voltar
-					</Button>
-					<Button type="button" onClick={handleConfirm}>
-						Adicionar ao carrinho
-					</Button>
-				</div>
+				<div className="flex-1" />
+				<Button type="button" variant="outline" onClick={onCancel}>
+					Voltar
+				</Button>
+				<Button
+					type="button"
+					className="min-w-44 justify-between"
+					disabled={missingRequired}
+					title={missingRequired ? 'Escolha as opções obrigatórias' : undefined}
+					onClick={handleConfirm}
+				>
+					Adicionar
+					<span className="tabular">
+						{toDecimalCurrency(unitTotal * amount)}
+					</span>
+				</Button>
 			</div>
 		</div>
 	);

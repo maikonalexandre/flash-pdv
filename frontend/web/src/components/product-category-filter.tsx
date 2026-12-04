@@ -1,5 +1,5 @@
-import { cn } from '@/lib/utils';
 import type { Category } from '@/_types/category';
+import { cn } from '@/lib/utils';
 
 type ProductCategoryFilterProps = {
 	categories: Category[];
@@ -7,39 +7,51 @@ type ProductCategoryFilterProps = {
 	onSelect: (categoryId: string | undefined) => void;
 };
 
+const Chip = ({
+	active,
+	onClick,
+	children,
+}: {
+	active: boolean;
+	onClick: () => void;
+	children: React.ReactNode;
+}) => (
+	<button
+		type="button"
+		onClick={onClick}
+		aria-pressed={active}
+		className={cn(
+			'h-9 shrink-0 rounded-lg border px-3.5 text-sm font-medium outline-none transition-colors focus-visible:ring-[3px] focus-visible:ring-ring/40',
+			active
+				? 'border-primary bg-primary/10 text-primary'
+				: 'border-line bg-white text-ink hover:border-[#bcc4b9]',
+		)}
+	>
+		{children}
+	</button>
+);
+
 export const ProductCategoryFilter = ({
 	categories,
 	selectedCategoryId,
 	onSelect,
 }: ProductCategoryFilterProps) => {
 	return (
-		<div className="flex gap-2 overflow-x-auto pb-2">
-			<button
-				type="button"
+		<div className="scroll-thin flex gap-2 overflow-x-auto pb-2">
+			<Chip
+				active={selectedCategoryId === undefined}
 				onClick={() => onSelect(undefined)}
-				className={cn(
-					'shrink-0 rounded-full px-4 py-1.5 text-sm font-medium shadow',
-					selectedCategoryId === undefined
-						? 'bg-blue-500 text-white'
-						: 'bg-white text-zinc-600',
-				)}
 			>
 				Todas
-			</button>
+			</Chip>
 			{categories.map((category) => (
-				<button
+				<Chip
 					key={category.id}
-					type="button"
+					active={selectedCategoryId === category.id}
 					onClick={() => onSelect(category.id)}
-					className={cn(
-						'shrink-0 rounded-full px-4 py-1.5 text-sm font-medium shadow',
-						selectedCategoryId === category.id
-							? 'bg-blue-500 text-white'
-							: 'bg-white text-zinc-600',
-					)}
 				>
 					{category.name}
-				</button>
+				</Chip>
 			))}
 		</div>
 	);

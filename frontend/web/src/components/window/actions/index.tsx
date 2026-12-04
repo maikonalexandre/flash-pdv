@@ -12,25 +12,41 @@ interface ActionProps extends React.HTMLProps<HTMLButtonElement> {
 }
 
 const Variants = {
-	Close: { element: <X size={14} />, function: () => Quit() },
+	Close: {
+		label: 'Fechar',
+		element: <X size={16} />,
+		function: () => Quit(),
+		className: 'hover:bg-destructive hover:text-white',
+	},
 	ToggleMax: {
-		element: <SquareIcon size={14} />,
+		label: 'Maximizar',
+		element: <SquareIcon size={12} />,
 		function: () => WindowToggleMaximise(),
+		className: 'hover:bg-accent hover:text-ink',
 	},
 	Min: {
-		element: <MinusIcon size={14} />,
+		label: 'Minimizar',
+		element: <MinusIcon size={16} />,
 		function: () => WindowMinimise(),
+		className: 'hover:bg-accent hover:text-ink',
 	},
 };
 
 export function FrameAction({ type, className }: ActionProps) {
+	const variant = Variants[type];
 	return (
 		<button
 			type="button"
-			onClick={Variants[type].function}
-			className={cn('p-0.5 rounded-full', className)}
+			aria-label={variant.label}
+			title={variant.label}
+			onClick={variant.function}
+			className={cn(
+				'flex w-11 items-center justify-center text-muted-foreground outline-none transition-colors focus-visible:bg-accent',
+				variant.className,
+				className,
+			)}
 		>
-			{Variants[type].element}
+			{variant.element}
 		</button>
 	);
 }

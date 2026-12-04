@@ -8,7 +8,9 @@ import { cn } from '@/lib/utils';
 
 const schema = z.object({
 	clientName: z.string().min(1, 'Nome é obrigatório'),
-	clientPhone: z.string().length(11, 'Telefone deve ter 11 dígitos (DDD + número)'),
+	clientPhone: z
+		.string()
+		.length(11, 'Telefone deve ter 11 dígitos (DDD + número)'),
 	clientCpf: z
 		.string()
 		.length(11, 'CPF deve ter 11 dígitos')
@@ -18,7 +20,11 @@ const schema = z.object({
 	number: z.string().min(1, 'Número é obrigatório'),
 	district: z.string().min(1, 'Bairro é obrigatório'),
 	city: z.string().optional(),
-	state: z.string().length(2, 'UF deve ter 2 letras').optional().or(z.literal('')),
+	state: z
+		.string()
+		.length(2, 'UF deve ter 2 letras')
+		.optional()
+		.or(z.literal('')),
 	postalCode: z
 		.string()
 		.length(8, 'CEP deve ter 8 dígitos')
@@ -118,7 +124,7 @@ export const DeliveryInfoForm = ({
 					<TextInput control={form.control} name="city" label="Cidade" />
 				</div>
 
-				<div className="grid grid-cols-2 gap-4">
+				<div className="grid grid-cols-[80px_1fr] gap-4">
 					<TextInput
 						control={form.control}
 						name="state"
@@ -141,8 +147,8 @@ export const DeliveryInfoForm = ({
 
 				<div
 					className={cn(
-						'flex gap-2 mt-2',
-						fullWidthSubmit ? 'flex-col' : 'justify-end',
+						'mt-2 flex gap-2',
+						fullWidthSubmit ? 'flex-col-reverse' : 'justify-end',
 					)}
 				>
 					{onCancel && (

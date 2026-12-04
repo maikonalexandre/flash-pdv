@@ -17,6 +17,7 @@ interface TextInput<T extends FieldValues> {
 	required?: boolean;
 	className?: string;
 	type?: HTMLInputTypeAttribute;
+	autoFocus?: boolean;
 }
 
 export const TextInput = <T extends FieldValues>({
@@ -27,6 +28,7 @@ export const TextInput = <T extends FieldValues>({
 	type = 'text',
 	className = '',
 	required = false,
+	autoFocus,
 }: TextInput<T>) => {
 	return (
 		<FormField
@@ -35,12 +37,17 @@ export const TextInput = <T extends FieldValues>({
 			render={({ field }) => {
 				return (
 					<FormItem className={className}>
-						<FormLabel className="text-zinc-700">
-							{label} {required && '*'}
+						<FormLabel>
+							{label}
+							{required && (
+								<span aria-hidden className="text-destructive">
+									*
+								</span>
+							)}
 						</FormLabel>
 						<FormControl>
 							<Input
-								className="rounded"
+								autoFocus={autoFocus}
 								type={type}
 								placeholder={placeholder}
 								{...field}
