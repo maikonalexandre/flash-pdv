@@ -149,7 +149,7 @@ export const Delivery = () => {
 											: 'border-line hover:border-[#bcc4b9]',
 									)}
 								>
-									<span className="figure w-12 shrink-0 text-lg font-bold text-muted-foreground">
+									<span className="figure min-w-[4.75rem] shrink-0 text-lg font-bold text-muted-foreground">
 										#{order.number}
 									</span>
 									<div className="min-w-0 flex-1">

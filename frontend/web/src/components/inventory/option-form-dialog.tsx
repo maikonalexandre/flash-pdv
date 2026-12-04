@@ -240,7 +240,7 @@ export const OptionFormDialog = ({
 									)}
 								/>
 
-								<div className="grid grid-cols-[1fr_170px] gap-4">
+								<div className="grid grid-cols-[1fr_170px] items-start gap-4">
 									<FormField
 										control={form.control}
 										name="categoryId"
