@@ -24,6 +24,7 @@ import { useAddProductsMutation } from '@/hooks/api/useAddProductsMutation';
 import { useCategories } from '@/hooks/api/useCategories';
 import { useProducts } from '@/hooks/api/useProducts';
 import { useDebounce } from '@/hooks/useDebounce';
+
 import { toDecimalCurrency } from '@/utils/currency';
 
 export type CartItem = {
@@ -67,7 +68,7 @@ export const AddProductModal = ({
 	onOrderUpdated,
 }: AddProductModalProps) => {
 	const queryClient = useQueryClient();
-	const [step, setStep] = useState<'catalog' | 'complements'>('catalog');
+
 	const [selectedProduct, setSelectedProduct] = useState<Product | null>(null);
 	const [cart, setCart] = useState<CartItem[]>([]);
 	const [categoryId, setCategoryId] = useState<string | undefined>(undefined);
@@ -81,7 +82,6 @@ export const AddProductModal = ({
 	const addProductsMutation = useAddProductsMutation();
 
 	const resetState = () => {
-		setStep('catalog');
 		setSelectedProduct(null);
 		setCart([]);
 		setCategoryId(undefined);
@@ -96,7 +96,6 @@ export const AddProductModal = ({
 
 	const handleSelectProduct = (product: Product) => {
 		setSelectedProduct(product);
-		setStep('complements');
 	};
 
 	const handleQuickAdd = (product: Product) => {
@@ -154,7 +153,6 @@ export const AddProductModal = ({
 		});
 
 		setSelectedProduct(null);
-		setStep('catalog');
 	};
 
 	const handleIncrementCartItem = (key: string) => {
@@ -187,10 +185,10 @@ export const AddProductModal = ({
 	}, {});
 	const orderLabel =
 		order.type === 'MESA'
-			? `mesa ${order.table_number}`
+			? `na mesa ${order.table_number}`
 			: order.type === 'COMANDA'
-				? `comanda ${order.command_number}`
-				: `pedido #${order.number}`;
+				? `na comanda ${order.command_number}`
+				: `no pedido #${order.number}`;
 
 	const handleConfirmOrder = () => {
 		const productsToAdd: AddOrderProductInput[] = cart.map((item) => ({
@@ -243,116 +241,119 @@ export const AddProductModal = ({
 
 	return (
 		<Dialog open={open} onOpenChange={handleOpenChange}>
-			<DialogContent className="flex h-[88vh] flex-col gap-0 p-0 sm:max-w-[min(1080px,calc(100%-2rem))]">
-				{step === 'catalog' && (
-					<div className="flex min-h-0 flex-1">
-						<div className="flex min-w-0 flex-1 flex-col gap-4 p-6 pb-0">
-							<DialogHeader>
-								<DialogTitle>Adicionar itens</DialogTitle>
-								<DialogDescription>
-									Toque em um produto para lançar 1 unidade na {orderLabel}.
-								</DialogDescription>
-							</DialogHeader>
-
-							<SearchField
-								autoFocus
-								placeholder="Buscar produto pelo nome"
-								value={searchInput}
-								onChange={(e) => {
-									setSearchInput(e.target.value);
-									debouncedSetSearch();
-								}}
-							/>
-
-							<ProductCategoryFilter
-								categories={categories.data?.data ?? []}
-								selectedCategoryId={categoryId}
-								onSelect={setCategoryId}
-							/>
-
-							<ProductGrid>
-								{products.data?.data.map((product) => (
-									<ProductTile
-										key={product.id}
-										product={product}
-										quantity={quantityByProduct[product.id]}
-										onAdd={handleQuickAdd}
-										onCustomize={handleSelectProduct}
-									/>
-								))}
-							</ProductGrid>
-						</div>
-
-						<div className="flex w-[340px] shrink-0 flex-col border-l border-line bg-muted">
-							<p className="shrink-0 px-5 pt-6 pb-2 font-semibold">
-								A lançar
-								{cartUnits > 0 && (
-									<span className="tabular ml-1.5 font-normal text-muted-foreground">
-										({cartUnits})
-									</span>
-								)}
-							</p>
-							{cart.length > 0 ? (
-								<ul className="scroll-thin min-h-0 flex-1 divide-y divide-line overflow-y-auto px-5">
-									{cart.map((item) => (
-										<CartLine
-											key={item.key}
-											name={item.name}
-											amount={item.amount}
-											total={cartItemTotal(item)}
-											options={item.options}
-											notes={item.notes}
-											onIncrement={() => handleIncrementCartItem(item.key)}
-											onDecrement={() => handleDecrementCartItem(item.key)}
-											onRemove={() => handleRemoveCartItem(item.key)}
-										/>
-									))}
-								</ul>
-							) : (
-								<EmptyState
-									icon={ShoppingCart}
-									title="Nada para lançar"
-									description="Os produtos escolhidos aparecem aqui antes de ir para o pedido."
-								/>
-							)}
-							<div className="shrink-0 border-t border-line p-5">
-								<Button
-									type="button"
-									size="lg"
-									className="w-full justify-between"
-									disabled={!cart.length || addProductsMutation.isPending}
-									onClick={handleConfirmOrder}
-								>
-									Lançar no pedido
-									<span className="tabular">
-										{toDecimalCurrency(cartTotal)}
-									</span>
-								</Button>
-							</div>
-						</div>
-					</div>
-				)}
-
-				{step === 'complements' && selectedProduct && (
-					<div className="mx-auto flex min-h-0 w-full max-w-xl flex-1 flex-col gap-4 p-6">
+			<DialogContent className="flex h-[88vh] flex-col gap-0 overflow-hidden p-0 sm:max-w-[min(1080px,calc(100%-2rem))]">
+				<div className="flex min-h-0 flex-1">
+					<div className="flex min-w-0 flex-1 flex-col gap-4 p-6 pb-0">
 						<DialogHeader>
-							<DialogTitle>Opções do produto</DialogTitle>
+							<DialogTitle>Adicionar itens</DialogTitle>
 							<DialogDescription>
-								Escolha as opções, a quantidade e anote observações.
+								Toque em um produto para lançar 1 unidade {orderLabel}.
 							</DialogDescription>
 						</DialogHeader>
-						<div className="flex min-h-0 flex-1 flex-col">
-							<ProductComplementsForm
-								product={selectedProduct}
-								onCancel={() => {
-									setSelectedProduct(null);
-									setStep('catalog');
-								}}
-								onConfirm={handleConfirmComplements}
+
+						<SearchField
+							autoFocus
+							placeholder="Buscar produto pelo nome"
+							value={searchInput}
+							onChange={(e) => {
+								setSearchInput(e.target.value);
+								debouncedSetSearch();
+							}}
+						/>
+
+						<ProductCategoryFilter
+							categories={categories.data?.data ?? []}
+							selectedCategoryId={categoryId}
+							onSelect={setCategoryId}
+						/>
+
+						<ProductGrid>
+							{products.data?.data.map((product) => (
+								<ProductTile
+									key={product.id}
+									product={product}
+									quantity={quantityByProduct[product.id]}
+									onAdd={handleQuickAdd}
+									onCustomize={handleSelectProduct}
+								/>
+							))}
+						</ProductGrid>
+					</div>
+
+					<div className="flex w-[340px] shrink-0 flex-col border-l border-line bg-muted">
+						<p className="shrink-0 px-5 pt-6 pb-2 font-semibold">
+							A lançar
+							{cartUnits > 0 && (
+								<span className="tabular ml-1.5 font-normal text-muted-foreground">
+									({cartUnits})
+								</span>
+							)}
+						</p>
+						{cart.length > 0 ? (
+							<ul className="scroll-thin min-h-0 flex-1 divide-y divide-line overflow-y-auto px-5">
+								{cart.map((item) => (
+									<CartLine
+										key={item.key}
+										name={item.name}
+										amount={item.amount}
+										total={cartItemTotal(item)}
+										options={item.options}
+										notes={item.notes}
+										onIncrement={() => handleIncrementCartItem(item.key)}
+										onDecrement={() => handleDecrementCartItem(item.key)}
+										onRemove={() => handleRemoveCartItem(item.key)}
+									/>
+								))}
+							</ul>
+						) : (
+							<EmptyState
+								icon={ShoppingCart}
+								title="Nada para lançar"
+								description="Os produtos escolhidos aparecem aqui antes de ir para o pedido."
 							/>
+						)}
+						<div className="shrink-0 border-t border-line p-5">
+							<Button
+								type="button"
+								size="lg"
+								className="w-full justify-between"
+								disabled={!cart.length || addProductsMutation.isPending}
+								onClick={handleConfirmOrder}
+							>
+								Lançar no pedido
+								<span className="tabular">{toDecimalCurrency(cartTotal)}</span>
+							</Button>
 						</div>
 					</div>
-				)}
+				</div>
+
+				{/* Options open on top of the catalog, so the cart stays in view. */}
+				<Dialog
+					open={!!selectedProduct}
+					onOpenChange={(nextOpen) => {
+						if (!nextOpen) setSelectedProduct(null);
+					}}
+				>
+					<DialogContent className="flex max-h-[88vh] flex-col sm:max-w-xl">
+						{selectedProduct && (
+							<>
+								<DialogHeader>
+									<DialogTitle>Opções do produto</DialogTitle>
+									<DialogDescription>
+										Escolha as opções, a quantidade e anote observações.
+									</DialogDescription>
+								</DialogHeader>
+								<div className="flex min-h-0 flex-1 flex-col">
+									<ProductComplementsForm
+										product={selectedProduct}
+										onCancel={() => setSelectedProduct(null)}
+										onConfirm={handleConfirmComplements}
+									/>
+								</div>
+							</>
+						)}
+					</DialogContent>
+				</Dialog>
 			</DialogContent>
 		</Dialog>
 	);
