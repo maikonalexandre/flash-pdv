@@ -100,7 +100,6 @@ export const OptionPickerDialog = ({
 							categories={categories.data?.data ?? []}
 							selectedCategoryId={categoryId}
 							onSelect={setCategoryId}
-							layout="wrap"
 						/>
 					</div>
 
