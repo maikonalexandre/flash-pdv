@@ -1,8 +1,11 @@
 import {
+	BarChart3,
 	ClipboardList,
 	LogOut,
+	Package,
 	Server,
 	Settings,
+	SlidersHorizontal,
 	Store,
 	Truck,
 	UtensilsCrossed,
@@ -43,6 +46,12 @@ export const DASHBOARD_MENU = [
 	{ title: 'Balcão', path: '/dashboard/ticket', icon: Store, shortcut: 'F4' },
 ];
 
+export const SETTINGS_MENU = [
+	{ title: 'Estatísticas', path: '/dashboard/statistics', icon: BarChart3 },
+	{ title: 'Inventário', path: '/dashboard/inventory', icon: Package },
+	{ title: 'Sistema', path: '/dashboard/system', icon: SlidersHorizontal },
+];
+
 export const Header = () => {
 	const navigate = useNavigate();
 	const location = useLocation();
@@ -50,6 +59,9 @@ export const Header = () => {
 	const settingsActions = useSettingsStoreActions();
 
 	const inDashboard = location.pathname.startsWith('/dashboard');
+	const inSettings = SETTINGS_MENU.some((item) =>
+		location.pathname.startsWith(item.path),
+	);
 
 	const handleChangeServer = () => {
 		settingsActions.resetServerURL();
@@ -112,11 +124,24 @@ export const Header = () => {
 				<DropdownMenu>
 					<DropdownMenuTrigger
 						aria-label="Configurações"
-						className="flex w-11 items-center justify-center text-muted-foreground outline-none transition-colors hover:bg-accent hover:text-ink focus-visible:bg-accent data-[state=open]:bg-accent data-[state=open]:text-ink"
+						className={cn(
+							'flex w-11 items-center justify-center text-muted-foreground outline-none transition-colors hover:bg-accent hover:text-ink focus-visible:bg-accent data-[state=open]:bg-accent data-[state=open]:text-ink',
+							inSettings && 'bg-accent text-primary',
+						)}
 					>
 						<Settings size={17} />
 					</DropdownMenuTrigger>
 					<DropdownMenuContent align="end">
+						{SETTINGS_MENU.map((item) => (
+							<DropdownMenuItem
+								key={item.path}
+								onSelect={() => navigate(item.path, { viewTransition: true })}
+							>
+								<item.icon />
+								{item.title}
+							</DropdownMenuItem>
+						))}
+						<DropdownMenuSeparator />
 						<DropdownMenuItem onSelect={handleChangeServer}>
 							<Server />
 							Trocar servidor

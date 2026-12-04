@@ -2,7 +2,7 @@ export interface Product {
 	id: string;
 	name: string;
 	price: number;
-	categories: string[];
+	category_ids: string[];
 	modifiers: Modifier[];
 	description: string;
 }

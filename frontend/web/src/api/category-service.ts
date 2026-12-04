@@ -7,4 +7,19 @@ const list = async () => {
 	return response.data;
 };
 
-export const CategoryService = { list };
+export type CreateCategoryInput = {
+	name: string;
+	description?: string;
+};
+
+const create = async (input: CreateCategoryInput) => {
+	const response = await api.post<APIResponse<Category>>('/category', input);
+	return response.data;
+};
+
+const remove = async (id: string) => {
+	const response = await api.delete(`/category/${id}`);
+	return response.data;
+};
+
+export const CategoryService = { list, create, remove };

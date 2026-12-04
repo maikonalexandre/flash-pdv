@@ -133,6 +133,7 @@ func main() {
 			r.Patch("/order/{id}/close", orderHandler.Close)
 
 			r.Post("/product", productHandler.Create)
+			r.Put("/product/{id}", productHandler.Update)
 			r.Delete("/product/{id}", productHandler.Delete)
 			r.Get("/product/list", productHandler.List)
 		})

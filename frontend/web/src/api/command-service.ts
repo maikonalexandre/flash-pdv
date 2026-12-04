@@ -7,4 +7,23 @@ const list = async () => {
 	return response.data;
 };
 
-export const CommandService = { list };
+const create = async (number: number) => {
+	const response = await api.post<APIResponse<Command>>('/command', {
+		number,
+	});
+	return response.data;
+};
+
+const createBatch = async (numbers: number[]) => {
+	const response = await api.post<APIResponse<Command[]>>('/command/batch', {
+		numbers,
+	});
+	return response.data;
+};
+
+const remove = async (id: string) => {
+	const response = await api.delete(`/command/${id}`);
+	return response.data;
+};
+
+export const CommandService = { list, create, createBatch, remove };

@@ -17,4 +17,35 @@ const list = async ({ categoryId, name }: ProductListFilters) => {
 	return response.data;
 };
 
-export const ProductService = { list };
+export type CreateProductInput = {
+	name: string;
+	description: string;
+	/** Cents. */
+	price: number;
+	category_ids: string[];
+	modifiers: {
+		name: string;
+		type: 'UNICO' | 'MULTIPLO';
+		min_selections: number;
+		max_selections: number;
+		options: { name: string; price: number }[];
+	}[];
+};
+
+const create = async (input: CreateProductInput) => {
+	const response = await api.post<APIResponse<Product>>('/product', input);
+	return response.data;
+};
+
+/** Replaces fields, categories and option groups of the product. */
+const update = async (id: string, input: CreateProductInput) => {
+	const response = await api.put(`/product/${id}`, input);
+	return response.data;
+};
+
+const remove = async (id: string) => {
+	const response = await api.delete(`/product/${id}`);
+	return response.data;
+};
+
+export const ProductService = { list, create, update, remove };

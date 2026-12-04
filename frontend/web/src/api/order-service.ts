@@ -39,7 +39,7 @@ type OrderListFilters = {
 	tableNumber?: number;
 	commandNumber?: number;
 	status?: string;
-	type?: 'MESA' | 'COMANDA' | 'DELIVERY';
+	type?: 'MESA' | 'COMANDA' | 'DELIVERY' | 'BALCAO';
 };
 
 export const list = async ({

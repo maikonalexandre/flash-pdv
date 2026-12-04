@@ -5,11 +5,14 @@ import (
 	"flash-pdv/src/model"
 	"flash-pdv/src/repository"
 	"fmt"
+
+	"github.com/google/uuid"
 )
 
 type ProductService interface {
 	Create(input dto.CreateProductInput) error
 	Delete(id string) error
+	Update(id uuid.UUID, input dto.UpdateProductInput) error
 	List(filters model.ProductFilters) ([]dto.ProductOutput, error)
 }
 
@@ -40,9 +43,47 @@ func (s *productService) Create(input dto.CreateProductInput) error {
 		categories = response
 	}
 
-	modifiersGroups := make([]model.ModifiersGroup, len(input.Modifiers))
+	product := &model.Product{
+		Name:            input.Name,
+		Description:     input.Description,
+		Price:           input.Price,
+		Categories:      categories,
+		ModifiersGroups: buildModifiersGroups(input.Modifiers),
+	}
 
-	for i, m := range input.Modifiers {
+	// GORM persiste produto, grupos de modificadores e opções em uma única transação
+	return s.repo.Create(product)
+}
+
+func (s *productService) Update(id uuid.UUID, input dto.UpdateProductInput) error {
+	categories := []model.Category{}
+
+	if len(input.CategoryIDs) > 0 {
+		response, err := s.categoryRepo.FindManyByIds(input.CategoryIDs)
+		if err != nil {
+			return err
+		}
+
+		categories = response
+	}
+
+	product := &model.Product{
+		Base:            model.Base{ID: id},
+		Name:            input.Name,
+		Description:     input.Description,
+		Price:           input.Price,
+		Categories:      categories,
+		ModifiersGroups: buildModifiersGroups(input.Modifiers),
+	}
+
+	// O repositório substitui campos, categorias e grupos em uma única transação
+	return s.repo.Update(product)
+}
+
+func buildModifiersGroups(input []*dto.CreateModifiersGroupInput) []model.ModifiersGroup {
+	modifiersGroups := make([]model.ModifiersGroup, len(input))
+
+	for i, m := range input {
 		options := make([]model.Option, len(m.Options))
 
 		for k, op := range m.Options {
@@ -61,16 +102,7 @@ func (s *productService) Create(input dto.CreateProductInput) error {
 		}
 	}
 
-	product := &model.Product{
-		Name:            input.Name,
-		Description:     input.Description,
-		Price:           input.Price,
-		Categories:      categories,
-		ModifiersGroups: modifiersGroups,
-	}
-
-	// GORM persiste produto, grupos de modificadores e opções em uma única transação
-	return s.repo.Create(product)
+	return modifiersGroups
 }
 
 func (s *productService) Delete(id string) error {
@@ -100,12 +132,18 @@ func (s *productService) List(filters model.ProductFilters) ([]dto.ProductOutput
 			}
 
 			modifiersGroup[k] = dto.ModifiersGroupOutput{
+				ID:            m.ID,
 				Name:          m.Name,
 				Type:          m.Type,
 				MinSelections: m.MinSelections,
 				MaxSelections: m.MaxSelections,
 				Options:       options,
 			}
+		}
+
+		categoryIDs := make([]uuid.UUID, len(p.Categories))
+		for k, c := range p.Categories {
+			categoryIDs[k] = c.ID
 		}
 
 		products[i] = dto.ProductOutput{
@@ -118,6 +156,7 @@ func (s *productService) List(filters model.ProductFilters) ([]dto.ProductOutput
 			Name:        p.Name,
 			Description: p.Description,
 			Price:       p.Price,
+			CategoryIDs: categoryIDs,
 
 			Modifiers: modifiersGroup,
 		}

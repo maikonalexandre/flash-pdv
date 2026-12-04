@@ -138,7 +138,7 @@ export const Command = () => {
 				<Legend free={freeCount} busy={busyCount} />
 			</div>
 
-			<div className="scroll-thin -mx-1 grid min-h-0 flex-1 grid-cols-[repeat(auto-fill,minmax(96px,1fr))] content-start gap-2.5 overflow-y-auto px-1 pt-1 pb-5">
+			<div className="scroll-thin -mx-1 grid min-h-0 flex-1 grid-cols-[repeat(auto-fill,minmax(96px,1fr))] content-start gap-2.5 2xl:grid-cols-[repeat(auto-fill,minmax(116px,1fr))] 2xl:gap-3 overflow-y-auto px-1 pt-1 pb-5">
 				{filteredCommands?.map((t) => (
 					<SpotTile
 						key={t.id}

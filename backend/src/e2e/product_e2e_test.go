@@ -30,6 +30,7 @@ func TestProduct_E2E(t *testing.T) {
 
 	r := chi.NewRouter()
 	r.Post("/api/product", productHandler.Create)
+	r.Put("/api/product/{id}", productHandler.Update)
 	r.Delete("/api/product/{id}", productHandler.Delete)
 	r.Get("/api/product/list", productHandler.List)
 
@@ -413,5 +414,123 @@ func TestProduct_E2E(t *testing.T) {
 		}
 		assert.NoError(t, json.Unmarshal(res.Body.Bytes(), &body))
 		assert.Len(t, body.Data, 0)
+	})
+	t.Run("should update product fields, categories and modifiers", func(t *testing.T) {
+		food := &model.Category{Name: "LANCHES"}
+		db.Create(food)
+
+		url := fmt.Sprintf("/api/product/%s", juice.ID)
+		input := dto.UpdateProductInput{
+			Name:        "Suco de laranja grande",
+			Description: "Natural 700ml",
+			Price:       1200,
+			CategoryIDs: []uuid.UUID{food.ID},
+			Modifiers: []*dto.CreateModifiersGroupInput{{
+				Name:          "Adicionais",
+				Type:          "MULTIPLO",
+				MinSelections: 0,
+				MaxSelections: 2,
+				Options: []*dto.Options{
+					{Name: "Gelo", Price: 50},
+					{Name: "Hortelã", Price: 100},
+				},
+			}},
+		}
+
+		res := executeRequest(r, http.MethodPut, url, input)
+		assert.Equal(t, http.StatusNoContent, res.Code)
+
+		var product model.Product
+		err := db.Preload("Categories").
+			Preload("ModifiersGroups.Options").
+			First(&product, "id = ?", juice.ID).Error
+
+		assert.NoError(t, err)
+		assert.Equal(t, "Suco de laranja grande", product.Name)
+		assert.Equal(t, "Natural 700ml", product.Description)
+		assert.Equal(t, uint(1200), product.Price)
+		assert.Equal(t, juice.Number, product.Number)
+		assert.Len(t, product.Categories, 1)
+		assert.Equal(t, food.ID, product.Categories[0].ID)
+		assert.Len(t, product.ModifiersGroups, 1)
+		assert.Len(t, product.ModifiersGroups[0].Options, 2)
+	})
+
+	t.Run("should return category ids when listing products", func(t *testing.T) {
+		res := executeRequest(r, http.MethodGet, "/api/product/list?name=grande", nil)
+		assert.Equal(t, http.StatusOK, res.Code)
+
+		var body struct {
+			Data []dto.ProductOutput `json:"data"`
+		}
+		assert.NoError(t, json.Unmarshal(res.Body.Bytes(), &body))
+		assert.Len(t, body.Data, 1)
+		assert.Len(t, body.Data[0].CategoryIDs, 1)
+	})
+
+	t.Run("should remove categories and modifiers left out of the update", func(t *testing.T) {
+		url := fmt.Sprintf("/api/product/%s", burger.ID)
+		oldGroupID := burger.ModifiersGroups[0].ID
+
+		input := dto.UpdateProductInput{
+			Name:        "Hambúrguer artesanal",
+			Description: "Pão brioche, blend 180g e cheddar",
+			Price:       3800,
+		}
+
+		res := executeRequest(r, http.MethodPut, url, input)
+		assert.Equal(t, http.StatusNoContent, res.Code)
+
+		var product model.Product
+		err := db.Preload("Categories").
+			Preload("ModifiersGroups").
+			First(&product, "id = ?", burger.ID).Error
+
+		assert.NoError(t, err)
+		assert.Equal(t, uint(3800), product.Price)
+		assert.Len(t, product.Categories, 0)
+		assert.Len(t, product.ModifiersGroups, 0)
+
+		var optionCount int64
+		db.Model(&model.Option{}).Where("modifiers_group_id = ?", oldGroupID).Count(&optionCount)
+		assert.Equal(t, int64(0), optionCount)
+	})
+
+	t.Run("should fail when update a product with non-existent uuid", func(t *testing.T) {
+		input := dto.UpdateProductInput{
+			Name:        "Pizza americana",
+			Description: "Descrição",
+			Price:       900,
+		}
+
+		url := "/api/product/00000000-0000-0000-0000-000000000000"
+		res := executeRequest(r, http.MethodPut, url, input)
+		assert.Equal(t, http.StatusNotFound, res.Code)
+	})
+
+	t.Run("should fail when update a product with invalid uuid", func(t *testing.T) {
+		input := dto.UpdateProductInput{
+			Name:        "Pizza americana",
+			Description: "Descrição",
+			Price:       900,
+		}
+
+		res := executeRequest(r, http.MethodPut, "/api/product/invalid-uuid-format", input)
+		assert.Equal(t, http.StatusBadRequest, res.Code)
+	})
+
+	t.Run("should fail when update a product without name", func(t *testing.T) {
+		input := dto.UpdateProductInput{
+			Description: "Descrição",
+			Price:       900,
+		}
+
+		url := fmt.Sprintf("/api/product/%s", juice.ID)
+		res := executeRequest(r, http.MethodPut, url, input)
+		assert.Equal(t, http.StatusBadRequest, res.Code)
+
+		var product model.Product
+		db.First(&product, "id = ?", juice.ID)
+		assert.Equal(t, "Suco de laranja grande", product.Name)
 	})
 }

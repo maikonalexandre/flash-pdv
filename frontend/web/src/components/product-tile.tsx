@@ -43,7 +43,7 @@ export const ProductTile = ({
 						: 'Toque para adicionar 1 unidade'
 				}
 				className={cn(
-					'flex h-full min-h-[92px] w-full flex-col justify-between gap-2 rounded-xl border bg-white p-3 text-left outline-none transition-[border-color,background-color,box-shadow] focus-visible:ring-[3px] focus-visible:ring-ring/40 disabled:pointer-events-none disabled:opacity-50',
+					'flex h-full min-h-[92px] w-full 2xl:min-h-[108px] flex-col justify-between gap-2 rounded-xl border bg-white p-3 text-left outline-none transition-[border-color,background-color,box-shadow] focus-visible:ring-[3px] focus-visible:ring-ring/40 disabled:pointer-events-none disabled:opacity-50',
 					quantity > 0
 						? 'border-primary/50 bg-[#f3f9f6] hover:border-primary'
 						: 'border-line hover:border-[#bcc4b9]',
@@ -80,7 +80,7 @@ export const ProductTile = ({
 };
 
 export const ProductGrid = ({ children }: { children: React.ReactNode }) => (
-	<div className="scroll-thin -mx-1 grid min-h-0 flex-1 grid-cols-[repeat(auto-fill,minmax(150px,1fr))] content-start gap-2.5 overflow-y-auto px-1 pt-1 pb-5">
+	<div className="scroll-thin -mx-1 grid min-h-0 flex-1 grid-cols-[repeat(auto-fill,minmax(150px,1fr))] content-start gap-2.5 2xl:grid-cols-[repeat(auto-fill,minmax(184px,1fr))] 2xl:gap-3 overflow-y-auto px-1 pt-1 pb-5">
 		{children}
 	</div>
 );

@@ -15,10 +15,10 @@ export const Workspace = ({
 	aside: ReactNode;
 }) => (
 	<div className="flex h-full min-h-0 overflow-hidden">
-		<section className="flex min-w-0 flex-1 flex-col px-5 pt-5">
+		<section className="flex min-w-0 flex-1 flex-col px-5 pt-5 2xl:px-7 2xl:pt-6">
 			{children}
 		</section>
-		<aside className="flex w-[400px] shrink-0 flex-col py-4 pr-4 xl:w-[460px]">
+		<aside className="flex w-[400px] shrink-0 flex-col py-4 pr-4 xl:w-[460px] 2xl:w-[520px] 2xl:py-5 2xl:pr-5">
 			{aside}
 		</aside>
 	</div>
@@ -75,7 +75,7 @@ export const SpotTile = ({
 		onClick={onClick}
 		aria-pressed={selected}
 		className={cn(
-			'relative flex h-[92px] flex-col items-center justify-center gap-1 rounded-xl border outline-none transition-[background-color,border-color,box-shadow] focus-visible:ring-[3px] focus-visible:ring-ring/40',
+			'relative flex h-[92px] flex-col 2xl:h-[108px] items-center justify-center gap-1 rounded-xl border outline-none transition-[background-color,border-color,box-shadow] focus-visible:ring-[3px] focus-visible:ring-ring/40',
 			busy
 				? 'border-busy/60 bg-busy-soft hover:border-busy'
 				: 'border-line bg-white hover:border-[#bcc4b9]',
@@ -85,7 +85,7 @@ export const SpotTile = ({
 	>
 		<span
 			className={cn(
-				'figure text-[28px] font-bold leading-none',
+				'figure text-[28px] font-bold leading-none 2xl:text-[34px]',
 				busy ? 'text-busy-ink' : 'text-ink',
 			)}
 		>
